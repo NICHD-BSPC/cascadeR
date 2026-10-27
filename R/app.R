@@ -42,453 +42,459 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     }
   }
 
-  ui <- fluidPage(
-    useShinyjs(),
-    introjsUI(),
-    theme=shinythemes::shinytheme('united'),
+  ui <- function(request) {
+    fluidPage(
+      useShinyjs(),
+      introjsUI(),
+      theme=shinythemes::shinytheme('united'),
 
-    # custom CSS styles
-    tags$head(
-      tags$style(
-        HTML(cfg$style$global)
-      )  # tags$style
-    ), # tags$head
+      # custom CSS styles
+      tags$head(
+        tags$style(
+          HTML(cfg$style$global)
+        )  # tags$style
+      ), # tags$head
 
-    titlePanel(
-      fluidRow(
-        column(1, span()),
-        column(9,
+      titlePanel(
+        fluidRow(
+          column(1, span()),
+          column(9,
 
-          tags$div(
-            HTML(
-              paste0(
-                'ca',
+            tags$div(
+              HTML(
+                paste0(
+                  'ca',
 
-                # using primary color from united theme
-                span('sc', style='color: #e95420; font-weight: bold;'),
+                  # using primary color from united theme
+                  span('sc', style='color: #e95420; font-weight: bold;'),
 
-                'ade'
-              ) # paste
-            ), # HTML
+                  'ade'
+                ) # paste
+              ), # HTML
 
-            align='center',
-            style='font-family: Helvetica; font-size: 40px; margin-top: 20px;'
+              align='center',
+              style='font-family: Helvetica; font-size: 40px; margin-top: 20px;'
 
-          ) # tags$div
+            ) # tags$div
 
-        ), # column
+          ), # column
+          fluidRow(
+            column(1,
+              actionButton('intro', 'Take a tour',
+                           style='margin-top: 20px;',
+                           class='btn-primary')
+            ), # column
+            column(1,
+              bookmarkingUI()
+           ) # column
+          )
+        ), # fluidRow
+        windowTitle='Cascade'
+      ), # titlePanel
 
-        column(2,
-          actionButton('intro', 'Take a tour',
-                       style='margin-top: 20px;',
-                       class='btn-primary')
-        ) # column
-      ), # fluidRow
-      windowTitle='Cascade'
-    ), # titlePanel
+      sidebarPanel(width=1, id='sidebar',
+        fluidRow(align='center',
+          introBox(
+            dropdownButton(
+              tagList(
 
-    sidebarPanel(width=1, id='sidebar',
-      fluidRow(align='center',
-        introBox(
-          dropdownButton(
-            tagList(
+                fluidRow(
+                  column(12, align='right',
+                    helpButtonUI('global_help')
+                  ) # column
+                ), # fluidRow
+                div(id='assay_menu',
+                  selectInput('assay', label='Assay',
+                              choices=NULL,
+                              selected=NULL)
+                ), # div
 
-              fluidRow(
-                column(12, align='right',
-                  helpButtonUI('global_help')
-                ) # column
-              ), # fluidRow
-              div(id='assay_menu',
-                selectInput('assay', label='Assay',
+                selectInput('dimred', label='Reductions',
                             choices=NULL,
-                            selected=NULL)
-              ), # div
+                            selected=NULL),
 
-              selectInput('dimred', label='Reductions',
-                          choices=NULL,
-                          selected=NULL),
+                selectInput('grp_by', label='Cluster by',
+                            choices=NULL,
+                            selected=NULL),
 
-              selectInput('grp_by', label='Cluster by',
-                          choices=NULL,
-                          selected=NULL),
+                conditionalPanel("input.mode == 'Cell Markers'",
+                  markerTableUI('marker_tbl_tab', panel='global')
+                ), # conditionalPanel
 
-              conditionalPanel("input.mode == 'Cell Markers'",
-                markerTableUI('marker_tbl_tab', panel='global')
-              ), # conditionalPanel
-
-              fluidRow(align='center',
-                column(12,
-                  actionButton('plt_do', 'Reload',
-                               class='btn-primary',
-                               style='margin-bottom: 10px;')
-                ) # column
-              ) # fluidRow
-
-            ),
-
-
-            icon = icon("sliders-h"), width = "400px",
-            size='sm',
-
-            tooltip = tooltipOptions(title = "Global settings")
-
-          ), # dropdownButton
-
-          data.step=5,
-          data.intro='Click this button to access global settings'
-        ), # introBox
-        br(),
-
-        introBox(
-          dropdownButton(
-            tagList(
-
-              conditionalPanel('input.mode == "Summary"',
-
-                summaryUI('summ_tab', panel='sidebar')
+                fluidRow(align='center',
+                  column(12,
+                    actionButton('plt_do', 'Reload',
+                                 class='btn-primary',
+                                 style='margin-bottom: 10px;')
+                  ) # column
+                ) # fluidRow
 
               ),
 
-              conditionalPanel('input.mode == "Metadata Viewer"',
 
-                clustSummaryUI('clust_summ_tab', panel='sidebar')
+              icon = icon("sliders-h"), width = "400px",
+              size='sm',
 
-              ), # conditionalPanel
+              tooltip = tooltipOptions(title = "Global settings")
+
+            ), # dropdownButton
+
+            data.step=5,
+            data.intro='Click this button to access global settings'
+          ), # introBox
+          br(),
+
+          introBox(
+            dropdownButton(
+              tagList(
+
+                conditionalPanel('input.mode == "Summary"',
+
+                  summaryUI('summ_tab', panel='sidebar')
+
+                ),
+
+                conditionalPanel('input.mode == "Metadata Viewer"',
+
+                  clustSummaryUI('clust_summ_tab', panel='sidebar')
+
+                ), # conditionalPanel
 
 
-              conditionalPanel('input.mode == "Cluster Tree"',
+                conditionalPanel('input.mode == "Cluster Tree"',
 
-                clustreeUI('clustree', panel='sidebar')
+                  clustreeUI('clustree', panel='sidebar')
 
-              ), # conditionalPanel
+                ), # conditionalPanel
 
-              conditionalPanel('input.mode == "Cell Markers"',
+                conditionalPanel('input.mode == "Cell Markers"',
 
-                markerTableUI('marker_tbl_tab', panel='sidebar')
+                  markerTableUI('marker_tbl_tab', panel='sidebar')
 
-              ), # conditionalPanel
+                ), # conditionalPanel
 
-              conditionalPanel('input.mode == "Marker Plots"',
+                conditionalPanel('input.mode == "Marker Plots"',
 
-                markerPlotUI('mrkrplt_tab', panel='sidebar')
+                  markerPlotUI('mrkrplt_tab', panel='sidebar')
 
-              ), # conditionalPanel
+                ), # conditionalPanel
 
-              conditionalPanel('input.mode == "Cell Embeddings"',
+                conditionalPanel('input.mode == "Cell Embeddings"',
 
-                dimredUI('dimred_tab', panel='sidebar')
+                  dimredUI('dimred_tab', panel='sidebar')
 
-              ), # conditionalPanel
+                ), # conditionalPanel
 
-              conditionalPanel(condition = "input.mode == 'Settings'",
-                uiOutput('settings_sidebar')
-              ) # conditionalPanel
+                conditionalPanel(condition = "input.mode == 'Settings'",
+                  uiOutput('settings_sidebar')
+                ) # conditionalPanel
 
-            ), # tagList
+              ), # tagList
 
-            icon = icon("gear"), width = "400px",
-            size='sm',
+              icon = icon("gear"), width = "400px",
+              size='sm',
 
-            tooltip = tooltipOptions(title = "Settings")
+              tooltip = tooltipOptions(title = "Settings")
 
-          ), # dropdownButton
+            ), # dropdownButton
 
-          data.step=6,
-          data.intro='Click this button to access tab-specific settings'
-        ), # introBox
-        br(),
+            data.step=6,
+            data.intro='Click this button to access tab-specific settings'
+          ), # introBox
+          br(),
 
-        introBox(
-          dropdownButton(
-            tagList(
+          introBox(
+            dropdownButton(
+              tagList(
 
-              subsetUI('subset_tab')
+                subsetUI('subset_tab')
 
-            ), # tagList
+              ), # tagList
 
-            icon = icon("filter"), width = "450px",
+              icon = icon("filter"), width = "450px",
 
-            size='sm',
-            tooltip = tooltipOptions(title = "Filters")
-          ), # dropdownButton
-          data.step=7,
-          data.intro='Click this button to access filter menu'
-        ), # introBox
+              size='sm',
+              tooltip = tooltipOptions(title = "Filters")
+            ), # dropdownButton
+            data.step=7,
+            data.intro='Click this button to access filter menu'
+          ), # introBox
 
-        br(),
+          br(),
 
-        introBox(
-          dropdownButton(
-            tagList(
+          introBox(
+            dropdownButton(
+              tagList(
 
-              fluidRow(
-                 column(6, strong('Gene scratchpad')),
-                 column(6, align='right',
-                  helpButtonUI('gene_scratchpad_help')
-                ) # column
-              ), # fluidRow
-
-              selectizeInput('gene.to.plot',
-                           label=NULL,
-                           choices=NULL, selected=NULL,
-                           options=list(create=TRUE),
-                           multiple=TRUE
-              ), # selectizeInput
-
-              actionButton('reset.genes', label='Reset',
-                           class='btn-primary'
-              ) # actionButton
-
-            ), # tagList
-
-            icon = icon("clipboard"), width = "400px",
-
-            size='sm',
-            tooltip = tooltipOptions(title = "Gene scratchpad")
-
-          ), # dropdownButton
-          data.step=8,
-          data.intro='Keep track of your favorite genes with the "Gene scratchpad" here'
-        ), # introBox
-        br(),
-
-        introBox(
-          dropdownButton(
-            tagList(
-              conditionalPanel("input.mode == 'Cell Embeddings' | input.mode == 'Marker Plots'",
                 fluidRow(
-                  column(6,
-                    strong('Point selection')
-                  ), # column
-                  column(6, align='right',
-                    helpButtonUI('ptselect_help')
+                   column(6, strong('Gene scratchpad')),
+                   column(6, align='right',
+                    helpButtonUI('gene_scratchpad_help')
                   ) # column
                 ), # fluidRow
 
-                uiOutput('pt_selected'),
+                selectizeInput('gene.to.plot',
+                             label=NULL,
+                             choices=NULL, selected=NULL,
+                             options=list(create=TRUE),
+                             multiple=TRUE
+                ), # selectizeInput
 
+                actionButton('reset.genes', label='Reset',
+                             class='btn-primary'
+                ) # actionButton
+
+              ), # tagList
+
+              icon = icon("clipboard"), width = "400px",
+
+              size='sm',
+              tooltip = tooltipOptions(title = "Gene scratchpad")
+
+            ), # dropdownButton
+            data.step=8,
+            data.intro='Keep track of your favorite genes with the "Gene scratchpad" here'
+          ), # introBox
+          br(),
+
+          introBox(
+            dropdownButton(
+              tagList(
+                conditionalPanel("input.mode == 'Cell Embeddings' | input.mode == 'Marker Plots'",
+                  fluidRow(
+                    column(6,
+                      strong('Point selection')
+                    ), # column
+                    column(6, align='right',
+                      helpButtonUI('ptselect_help')
+                    ) # column
+                  ), # fluidRow
+
+                  uiOutput('pt_selected'),
+
+                  fluidRow(
+                    column(12,
+                      align='center',
+                      style='margin-bottom: 10px; margin-top: 10px;',
+                      actionButton('show_selection',
+                                   label='Show/Hide selection')
+                    ),
+                    column(12,
+                      align='center',
+                      style='margin-bottom: 10px;',
+                      selectionUI('dload_clicks_ui')
+                    ),
+                    column(12,
+                      align='center',
+                      style='margin-bottom: 10px;',
+                      actionButton('reset_clicks',
+                                   label='Reset selection',
+                                   class='btn-primary')
+                    )
+                  ) # fluidRow
+                ), # conditionalPanel
+
+                conditionalPanel("input.mode == 'Cell Markers'",
+                  markerTableUI('marker_tbl_tab', panel='selection')
+                ), # conditionalPanel
+
+                conditionalPanel("input.mode != 'Cell Embeddings' && input.mode != 'Cell Markers' && input.mode != 'Marker Plots'",
+                  'No selection settings available for this tab'
+                ) # conditionalPanel
+              ), # tagList
+
+              icon = icon("hand-pointer", class='fa-solid'), width = "400px",
+
+              size='sm',
+              tooltip = tooltipOptions(title = "Selection settings")
+            ), # dropdownButton
+            data.step=9,
+            data.intro='Settings for selecting points on UMAP/spatial plots or marker tables can be found here.'
+          ) # introBox
+
+        ) # fluidRow
+      ), # sidebarPanel
+
+      mainPanel(width=11, id='mainpanel',
+        introBox(
+        tabsetPanel(type='tabs',
+                    id='mode',
+
+          tabPanel('Load data',
+            fluidRow(
+              column(2, style='margin-top: 20px',
+                introBox(
+                  selectizeInput('proj',
+                                 label=h5('Available projects'),
+                                 choices=NULL,
+                                 selected=NULL),
+                  data.step=1,
+                  data.intro='First, select a project from this menu'
+                ), # introBox
+                introBox(
+                  selectizeInput('analysis',
+                                 label=h5('Available analyses'),
+                                 choices=NULL,
+                                 selected=NULL),
+                  data.step=2,
+                  data.intro='Next, choose an analysis here. If there is only one analysis for the selected project, it is selected automatically.'
+                ), # introBox
+                introBox(
+                  actionButton('load_do', label='Go!',
+                               class='btn-primary'),
+                  data.step=3,
+                  data.intro='Finally, click this button to load the data.'
+                ), # introBox
+
+                br(), br(),
+                uiOutput('current_obj')
+              ), # column
+              column(10, style='margin-top: 20px',
                 fluidRow(
-                  column(12,
-                    align='center',
-                    style='margin-bottom: 10px; margin-top: 10px;',
-                    actionButton('show_selection',
-                                 label='Show/Hide selection')
-                  ),
-                  column(12,
-                    align='center',
-                    style='margin-bottom: 10px;',
-                    selectionUI('dload_clicks_ui')
-                  ),
-                  column(12,
-                    align='center',
-                    style='margin-bottom: 10px;',
-                    actionButton('reset_clicks',
-                                 label='Reset selection',
-                                 class='btn-primary')
-                  )
-                ) # fluidRow
-              ), # conditionalPanel
-
-              conditionalPanel("input.mode == 'Cell Markers'",
-                markerTableUI('marker_tbl_tab', panel='selection')
-              ), # conditionalPanel
-
-              conditionalPanel("input.mode != 'Cell Embeddings' && input.mode != 'Cell Markers' && input.mode != 'Marker Plots'",
-                'No selection settings available for this tab'
-              ) # conditionalPanel
-            ), # tagList
-
-            icon = icon("hand-pointer", class='fa-solid'), width = "400px",
-
-            size='sm',
-            tooltip = tooltipOptions(title = "Selection settings")
-          ), # dropdownButton
-          data.step=9,
-          data.intro='Settings for selecting points on UMAP/spatial plots or marker tables can be found here.'
-        ) # introBox
-
-      ) # fluidRow
-    ), # sidebarPanel
-
-    mainPanel(width=11, id='mainpanel',
-      introBox(
-      tabsetPanel(type='tabs',
-                  id='mode',
-
-        tabPanel('Load data',
-          fluidRow(
-            column(2, style='margin-top: 20px',
-              introBox(
-                selectizeInput('proj',
-                               label=h5('Available projects'),
-                               choices=NULL,
-                               selected=NULL),
-                data.step=1,
-                data.intro='First, select a project from this menu'
-              ), # introBox
-              introBox(
-                selectizeInput('analysis',
-                               label=h5('Available analyses'),
-                               choices=NULL,
-                               selected=NULL),
-                data.step=2,
-                data.intro='Next, choose an analysis here. If there is only one analysis for the selected project, it is selected automatically.'
-              ), # introBox
-              introBox(
-                actionButton('load_do', label='Go!',
-                             class='btn-primary'),
-                data.step=3,
-                data.intro='Finally, click this button to load the data.'
-              ), # introBox
-
-              br(), br(),
-              uiOutput('current_obj')
-            ), # column
-            column(10, style='margin-top: 20px',
-              fluidRow(
-                column(6,
-                  tags$div(
-                    DTOutput('project_desc')
-                  )
-                ),
-                conditionalPanel('input.proj != "" & input.proj != "Choose one"',
                   column(6,
                     tags$div(
-                      DTOutput('analysis_desc')
+                      DTOutput('project_desc')
+                    )
+                  ),
+                  conditionalPanel('input.proj != "" & input.proj != "Choose one"',
+                    column(6,
+                      tags$div(
+                        DTOutput('analysis_desc')
+                      )
                     )
                   )
                 )
               )
-            )
-          ) # fluidRow
+            ) # fluidRow
 
-        ), #tabPanel
+          ), #tabPanel
 
-        tabPanel('Summary',
-          summaryUI('summ_tab', panel='main')
-        ), # tabPanel
+          tabPanel('Summary',
+            summaryUI('summ_tab', panel='main')
+          ), # tabPanel
 
-        tabPanel('Cell Embeddings',
+          tabPanel('Cell Embeddings',
 
-          dimredUI('dimred_tab', panel='main')
+            dimredUI('dimred_tab', panel='main')
 
-        ), # tabPanel
+          ), # tabPanel
 
-        tabPanel('Metadata Viewer',
+          tabPanel('Metadata Viewer',
 
-          clustSummaryUI('clust_summ_tab', panel='main')
+            clustSummaryUI('clust_summ_tab', panel='main')
 
-        ), #tabPanel
+          ), #tabPanel
 
-        tabPanel('Cluster Tree',
+          tabPanel('Cluster Tree',
 
-          clustreeUI('clustree', panel='main')
+            clustreeUI('clustree', panel='main')
 
-        ), # tabPanel
+          ), # tabPanel
 
-        tabPanel('Cell Markers',
+          tabPanel('Cell Markers',
 
-          markerTableUI('marker_tbl_tab', panel='main')
+            markerTableUI('marker_tbl_tab', panel='main')
 
-        ), # tabPanel
+          ), # tabPanel
 
-        tabPanel('Marker Plots',
+          tabPanel('Marker Plots',
 
-          markerPlotUI('mrkrplt_tab', panel='main')
+            markerPlotUI('mrkrplt_tab', panel='main')
 
-        ), # tabPanel
+          ), # tabPanel
 
-        tabPanel('Settings',
-          uiOutput('settings_main')
-        ) # tabPanel settings
+          tabPanel('Settings',
+            uiOutput('settings_main')
+          ) # tabPanel settings
 
-      ), # tabsetPanel
-        data.step=4,
-        data.intro='Once the data is loaded, use these tabs to navigate analysis results'
-      ) # introBox
-    ) # mainPanel
-  ) # ui
-
-  # add custom login page, shown only if credentials are specified
-  if(!is.null(credentials)){
-    ui <- shinymanager::secure_app(
-            ui,
-
-            # customize login page
-            tags_top =
-              tags$div(
-                HTML(
-                  paste0(
-                  'ca',
-                  span('sc', style='color: #e95420;'), # primary color from united theme
-                  'ade'
-                  ) # paste0
-                ), # HTML
-                align='center',
-                style='font-family: Helvetica; font-size: 40px;'
-              ), # tags$div
-
-            # add information on bottom ?
-            tags_bottom = tags$div(
-              tags$p(
-                "For any question, please  contact cascade authors",
-              )
-            ),
-
-            enable_admin=enable_admin,
-            theme=shinytheme('united')
-          )
+        ), # tabsetPanel
+          data.step=4,
+          data.intro='Once the data is loaded, use these tabs to navigate analysis results'
+        ) # introBox
+      ) # mainPanel
+    ) # ui
   }
 
-
-  server <- function(input, output, session){
-
-    #################### authentication ####################
-
-    # check_credentials directly on sqlite db
+    # add custom login page, shown only if credentials are specified
     if(!is.null(credentials)){
-      res_auth <- shinymanager::secure_server(
-        check_credentials = shinymanager::check_credentials(
-            db=credentials,
-            passphrase=passphrase
-        )
-      )
-    } else {
-      res_auth <- NULL
+      ui <- shinymanager::secure_app(
+              ui,
+
+              # customize login page
+              tags_top =
+                tags$div(
+                  HTML(
+                    paste0(
+                    'ca',
+                    span('sc', style='color: #e95420;'), # primary color from united theme
+                    'ade'
+                    ) # paste0
+                  ), # HTML
+                  align='center',
+                  style='font-family: Helvetica; font-size: 40px;'
+                ), # tags$div
+
+              # add information on bottom ?
+              tags_bottom = tags$div(
+                tags$p(
+                  "For any question, please  contact cascade authors",
+                )
+              ),
+
+              enable_admin=enable_admin,
+              theme=shinytheme('united')
+            )
     }
 
-    user_details <- reactiveValues(username=NULL, admin=FALSE)
 
-    observeEvent(res_auth, {
+    server <- function(input, output, session){
 
-      req(res_auth$user)
+      #################### authentication ####################
 
-      user_details$username <- res_auth$user
-      user_details$admin <- res_auth$user_info
-    })
-
-    ######################### Intro #########################
-
-    observeEvent(input$intro, {
-
-      introjs(session,
-              options = list("nextLabel"="Next",
-                             "prevLabel"="Back")
-              )
-
-    }) # observeEvent
-
-    observeEvent(input$intro_done, {
-      showModal(
-        modalDialog(
-          "Good luck!",
-          easyClose=TRUE
+      # check_credentials directly on sqlite db
+      if(!is.null(credentials)){
+        res_auth <- shinymanager::secure_server(
+          check_credentials = shinymanager::check_credentials(
+              db=credentials,
+              passphrase=passphrase
+          )
         )
-      )
+      } else {
+        res_auth <- NULL
+      }
 
-      Sys.sleep(3)
-      removeModal()
-    })
+      user_details <- reactiveValues(username=NULL, admin=FALSE)
+
+      observeEvent(res_auth, {
+
+        req(res_auth$user)
+
+        user_details$username <- res_auth$user
+        user_details$admin <- res_auth$user_info
+      })
+
+      ######################### Intro #########################
+
+      observeEvent(input$intro, {
+
+        introjs(session,
+                options = list("nextLabel"="Next",
+                               "prevLabel"="Back")
+                )
+
+      }) # observeEvent
+
+      observeEvent(input$intro_done, {
+        showModal(
+          modalDialog(
+            "Good luck!",
+            easyClose=TRUE
+          )
+        )
+
+        Sys.sleep(3)
+        removeModal()
+      })
 
     ################## Admin panel ##########################
 
@@ -1704,6 +1710,14 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                      reload_global,
                      config)
 
+
+    #################### Bookmarking ##########################
+
+    bookmarkingServer('bookmarking',
+                      selected_points,
+                      current
+                      )
+
     ################## handle point selection #################
 
     observeEvent(c(dimred_selected(), marker_plt_selected()), {
@@ -1810,6 +1824,6 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
   } # server
 
-  shinyApp(ui=ui, server=server, ...)
+  shinyApp(ui=ui, server=server, enableBookmarking = "server", ...)
 
 }
