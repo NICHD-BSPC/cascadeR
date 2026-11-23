@@ -43,6 +43,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
   }
 
   ui <- function(request) {
+    addResourcePath('cascade', system.file('extdata', 'www', package = 'cascadeR'))
     fluidPage(
       useShinyjs(),
       introjsUI(),
@@ -52,7 +53,8 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
       tags$head(
         tags$style(
           HTML(cfg$style$global)
-        )  # tags$style
+        ),  # tags$style
+        tags$script(src = 'cascade/bookmarking.js')
       ), # tags$head
 
       titlePanel(
@@ -85,7 +87,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                            class='btn-primary')
             ), # column
             column(1,
-              bookmarkingUI()
+              bookmarkingUI('bookmarking')
            ) # column
           )
         ), # fluidRow
@@ -1715,7 +1717,11 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     bookmarkingServer('bookmarking',
                       selected_points,
-                      current
+                      current,
+                      input,
+                      assay_list,
+                      gene.to.plot,
+                      config
                       )
 
     ################## handle point selection #################
