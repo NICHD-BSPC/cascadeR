@@ -1,27 +1,32 @@
-bookmarkingUI <- function(id)  {
+bookmarkingUI <- function(id) {
   ns <- NS(id)
   actionButton(ns('bookmark_do'), "Bookmark")
 }
 
-bookmarkingServer <- function(id,
-                              selected_points,
-                              current,
-                              root_input,
-                              assay_list,
-                              gene.to.plot,
-                              config
-                              ) {
+bookmarkingServer <- function(
+  id,
+  selected_points,
+  current,
+  root_input,
+  assay_list,
+  gene.to.plot,
+  config
+) {
   moduleServer(id, function(input, output, session) {
     root_session <- session$rootScope()
 
     pending_save <- reactiveVal(NULL)
 
+    # Holds bookmark data until access is verified
+    pending_restore <- reactiveVal(NULL)
+
     # Stores information saved in bookmark
-    bookmark_data <- reactiveValues(input = NULL,
-                                    points = NULL,
-                                    genes = NULL,
-                                    metadata = NULL
-                                    )
+    bookmark_data <- reactiveValues(
+      input = NULL,
+      points = NULL,
+      genes = NULL,
+      metadata = NULL
+    )
 
     # Holds contextual values that are needed for bookmarking to know its state.
     ctx <- reactiveValues(
@@ -32,15 +37,22 @@ bookmarkingServer <- function(id,
     # Starts the bookmarking save process, disabling the native machanism to save inputs
     # for complete control over when and how the data is loaded back in.
     observeEvent(input$bookmark_do, {
-      exclusion_list <- c('gene.to.plot', 'bookmark_probe_response')
+      exclusion_list <- c(
+        'gene.to.plot',
+        'bookmark_probe_response',
+        'proj',
+        'analysis',
+        'load_do'
+      )
       all_input <- reactiveValuesToList(root_input, all.names = TRUE)
       bookmark_input <- startsWith(names(all_input), session$ns(''))
       cleaned_input <- all_input[
-          !names(all_input) %in% c(
+        !names(all_input) %in%
+          c(
             exclusion_list,
             names(all_input)[bookmark_input]
-            )
-        ]
+          )
+      ]
 
       setBookmarkExclude(
         names(all_input),
@@ -52,46 +64,79 @@ bookmarkingServer <- function(id,
       ))
 
       root_session$doBookmark()
-
     })
 
     # Since the native input saving is not running, inputs and other data
     # must be saved manually. The bookmarking will save everyhting in values to
     # a values.rds file in the bookmark save dir.
-    onBookmark(function(state) {
-      state$values$input <- pending_save()$input
-      state$values$points <- selected_points$bc
-      state$values$metadata$proj <- current$proj
-      state$values$metadata$analysis <- current$analysis
-    }, session = root_session)
+    onBookmark(
+      function(state) {
+        state$values$input <- pending_save()$input
+        state$values$points <- selected_points$bc
+        state$values$metadata$proj <- current$proj
+        state$values$metadata$analysis <- current$analysis
+        state$values$metadata$path <- current$path
+      },
+      session = root_session
+    )
 
-    onBookmarked(function(url) {
-      updateQueryString(url)
-    }, session = root_session)
+    onBookmarked(
+      function(url) {
+        updateQueryString(url)
+      },
+      session = root_session
+    )
 
-    onRestore(function(state) {
-      values <- state$values
+    onRestore(
+      function(state) {
+        pending_restore(state$values)
+      },
+      session = root_session
+    )
+
+    # Waits for assay_list to populate, then checks what the user is trying to load
+    # against it and kicks off the restore chain
+    observeEvent(assay_list$l, {
+      values <- pending_restore()
+      req(!is.null(values))
+      pending_restore(NULL)
+
+      # Gets project name from assay_list and ensures that the user has access to the
+      # dataset at the same time
+      path <- values$metadata$path
+      proj <- NULL
+      if (is.character(path)) {
+        for (p in names(assay_list$l)) {
+          if (path %in% assay_list$l[[p]]) {
+            proj <- p
+            break
+          }
+        }
+      }
+      if (is.null(proj)) {
+        showNotification(
+          'Could not load dataset for this bookmark. Make sure it still exists and you have access.',
+          type = 'warning'
+        )
+        return()
+      }
+
+      # Restore proceeds
       bookmark_data$input <- values$input
       bookmark_data$points <- values$points
-      bookmark_data$metadata$proj <- values$metadata$proj
-      bookmark_data$metadata$analysis <- values$metadata$analysis
-    }, session = root_session)
+      bookmark_data$metadata <- values$metadata
 
-    onRestored(function(state) {
       # TODO: Add data loading here
-
-
 
       ctx$reapply_round <- 0
       ctx$flush_number <- 0
       send_restore_probe(root_session, ctx$flush_number)
-
-    }, session = root_session)
-
+    })
 
     # Waits for the browser to finish rendering its frame and triggers another
     # round of reapplying inputs until the desired number of reapplies is met.
     observeEvent(root_input$bookmark_probe_response, {
+      req(!is.null(ctx$flush_number))
       ctx$flush_number <- ctx$flush_number + 1
       if (ctx$flush_number %% 2 == 0) {
         apply_restored_input(bookmark_data$input, root_session)
@@ -99,14 +144,10 @@ bookmarkingServer <- function(id,
       }
       if (ctx$reapply_round < config()$server$bookmarking$input_reapplies) {
         send_restore_probe(root_session, ctx$flush_number)
-
       } else {
         ctx$reapply_round <- NULL
         ctx$flush_number <- NULL
       }
     })
-
-    })
-
+  })
 }
-

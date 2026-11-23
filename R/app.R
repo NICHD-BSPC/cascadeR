@@ -609,6 +609,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
       # reset current loaded dataset display
       current$proj <- NULL
       current$analysis <- NULL
+      current$path <- NULL
 
       # reset gene scratchpad
       updateSelectizeInput(session,
@@ -1441,6 +1442,9 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
         analysis_label <- names(al)[idx[1]]
       }
       current$analysis <- analysis_label
+
+      # Used by bookmarking for mapping bookmarks to data
+      current$path <- input$analysis
 
       removeModal()
     }) # observeEvent
