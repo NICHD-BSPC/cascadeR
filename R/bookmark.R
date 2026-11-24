@@ -20,6 +20,10 @@ bookmarkingServer <- function(
     # Holds bookmark data until access is verified
     pending_restore <- reactiveVal(NULL)
 
+    # Is populated as an effect of the access check. Needed to set the project
+    # and analysis inputs before triggering the dataset load
+    restore_target_dataset <- reactiveVal(NULL)
+
     # Stores information saved in bookmark
     bookmark_data <- reactiveValues(
       input = NULL,
@@ -33,6 +37,9 @@ bookmarkingServer <- function(
       flush_number = NULL,
       reapply_round = NULL
     )
+
+    # Is passed to the main app to act as a signal to load the data
+    load_data_trigger <- reactiveVal(0)
 
     # Starts the bookmarking save process, disabling the native machanism to save inputs
     # for complete control over when and how the data is loaded back in.
@@ -125,12 +132,31 @@ bookmarkingServer <- function(
       bookmark_data$input <- values$input
       bookmark_data$points <- values$points
       bookmark_data$metadata <- values$metadata
+      restore_target_dataset(list(proj = proj, path = path))
+      updateSelectizeInput(root_session, 'proj', selected = proj)
 
-      # TODO: Add data loading here
+    })
+
+    observeEvent(root_input$proj, {
+      target <- restore_target_dataset()
+      req(target, identical(root_input$proj, target$proj))
+      updateSelectizeInput(root_session, 'analysis', selected = target$path)
+
+    # Ensures proj is actually updated before this observer runs
+    }, priority = -1)
+
+    observeEvent(root_input$analysis, {
+      target <- restore_target_dataset()
+      req(target, identical(root_input$analysis, target$path))
+      updateSelectizeInput(root_session, 'analysis', selected = target$path)
+      restore_target_dataset(NULL)
+
+      load_data_trigger(load_data_trigger() + 1)
 
       ctx$reapply_round <- 0
       ctx$flush_number <- 0
       send_restore_probe(root_session, ctx$flush_number)
+
     })
 
     # Waits for the browser to finish rendering its frame and triggers another
@@ -149,5 +175,8 @@ bookmarkingServer <- function(
         ctx$flush_number <- NULL
       }
     })
+    list(
+    load_data_trigger = load_data_trigger
+    )
   })
 }

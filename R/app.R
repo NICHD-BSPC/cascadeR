@@ -586,6 +586,9 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     # reactive values to keep track of genes
     all_genes <- reactiveValues(choices=NULL)
 
+    # list returned from bookmarking module containing reactive triggers
+    bookmarking <- NULL
+
     reset_data <- function(){
       # reset data
       app_object$rds <- NULL
@@ -850,7 +853,8 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     ############################## Load data #######################################
 
-    observeEvent(input$load_do, {
+
+    observeEvent(c(input$load_do, bookmarking$load_data_trigger()), {
       validate(
           need(input$analysis != '' & input$analysis != 'choose one',
                'Waiting for selection')
@@ -1719,7 +1723,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     #################### Bookmarking ##########################
 
-    bookmarkingServer('bookmarking',
+    bookmarking <- bookmarkingServer('bookmarking',
                       selected_points,
                       current,
                       input,
