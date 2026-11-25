@@ -42,6 +42,15 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     }
   }
 
+  # When shiny recieves a request it uses the function in this option to find the
+  # correct bookmark
+  shinyOptions(
+    load.interface = function(id, callback) {
+      dir <- find_bookmark_dir(id, cfg$server$bookmarking$save_dir)
+      callback(dir)
+    }
+  )
+
   ui <- function(request) {
     addResourcePath('cascade', system.file('extdata', 'www', package = 'cascadeR'))
     fluidPage(

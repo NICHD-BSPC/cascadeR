@@ -34,7 +34,8 @@ bookmarkingServer <- function(
       metadata = NULL
     )
 
-    # Holds contextual values that are needed for bookmarking to know its state.
+    # Holds contextual values that are
+    # needed for bookmarking to know its state.config()$server$bookmarking$save_dir
     ctx <- reactiveValues(
       flush_number = NULL,
       reapply_round = NULL
@@ -149,7 +150,6 @@ bookmarkingServer <- function(
         target <- restore_target_dataset()
         req(target, identical(root_input$proj, target$proj))
         updateSelectizeInput(root_session, 'analysis', selected = target$path)
-
       },
       # Ensures proj is fully updated before this observer runs
       priority = -1
@@ -188,10 +188,29 @@ bookmarkingServer <- function(
           server = TRUE
         )
         selected_points$bc <- bookmark_data$points
-        subset_list$restore(bookmark_data$filters$active, bookmark_data$filters$saved)
+        subset_list$restore(
+          bookmark_data$filters$active,
+          bookmark_data$filters$saved
+        )
         ctx$reapply_round <- NULL
         ctx$flush_number <- NULL
       }
+    })
+
+    observeEvent(current$path, {
+      req(current$proj)
+      current_bookmarks_dir <- get_bookmarks_path(
+        current$proj,
+        basename(current$path),
+        config()$server$bookmarking$save_dir
+      )
+      shinyOptions(
+        save.interface = function(id, callback) {
+          dir <- file.path(current_bookmarks_dir, id)
+          dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+          callback(dir)
+        }
+      )
     })
 
     list(

@@ -212,4 +212,4 @@ server:
 
   bookmarking:
     input_reapplies: 3
-
+    save_dir: ./cascade_bookmarks
