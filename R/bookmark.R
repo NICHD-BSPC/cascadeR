@@ -5,12 +5,13 @@ bookmarkingUI <- function(id) {
 
 bookmarkingServer <- function(
   id,
-  selected_points,
+  config,
   current,
   root_input,
   assay_list,
-  gene.to.plot,
-  config
+  selected_points,
+  gene_choices,
+  subset_list
 ) {
   moduleServer(id, function(input, output, session) {
     root_session <- session$rootScope()
@@ -29,6 +30,7 @@ bookmarkingServer <- function(
       input = NULL,
       points = NULL,
       genes = NULL,
+      filters = NULL,
       metadata = NULL
     )
 
@@ -79,7 +81,10 @@ bookmarkingServer <- function(
     onBookmark(
       function(state) {
         state$values$input <- pending_save()$input
+        state$values$genes <- root_input$gene.to.plot
         state$values$points <- selected_points$bc
+        state$values$filters$active <- subset_list$applied_filters()
+        state$values$filters$saved <- subset_list$saved_filters()
         state$values$metadata$proj <- current$proj
         state$values$metadata$analysis <- current$analysis
         state$values$metadata$path <- current$path
@@ -130,25 +135,29 @@ bookmarkingServer <- function(
 
       # Restore proceeds
       bookmark_data$input <- values$input
+      bookmark_data$genes <- values$genes
       bookmark_data$points <- values$points
+      bookmark_data$filters <- values$filters
       bookmark_data$metadata <- values$metadata
       restore_target_dataset(list(proj = proj, path = path))
       updateSelectizeInput(root_session, 'proj', selected = proj)
-
     })
 
-    observeEvent(root_input$proj, {
-      target <- restore_target_dataset()
-      req(target, identical(root_input$proj, target$proj))
-      updateSelectizeInput(root_session, 'analysis', selected = target$path)
+    observeEvent(
+      root_input$proj,
+      {
+        target <- restore_target_dataset()
+        req(target, identical(root_input$proj, target$proj))
+        updateSelectizeInput(root_session, 'analysis', selected = target$path)
 
-    # Ensures proj is actually updated before this observer runs
-    }, priority = -1)
+      },
+      # Ensures proj is fully updated before this observer runs
+      priority = -1
+    )
 
     observeEvent(root_input$analysis, {
       target <- restore_target_dataset()
       req(target, identical(root_input$analysis, target$path))
-      updateSelectizeInput(root_session, 'analysis', selected = target$path)
       restore_target_dataset(NULL)
 
       load_data_trigger(load_data_trigger() + 1)
@@ -156,7 +165,6 @@ bookmarkingServer <- function(
       ctx$reapply_round <- 0
       ctx$flush_number <- 0
       send_restore_probe(root_session, ctx$flush_number)
-
     })
 
     # Waits for the browser to finish rendering its frame and triggers another
@@ -171,12 +179,23 @@ bookmarkingServer <- function(
       if (ctx$reapply_round < config()$server$bookmarking$input_reapplies) {
         send_restore_probe(root_session, ctx$flush_number)
       } else {
+        # End step of bookmarking restore
+        updateSelectizeInput(
+          root_session,
+          'gene.to.plot',
+          choices = gene_choices(),
+          selected = bookmark_data$genes,
+          server = TRUE
+        )
+        selected_points$bc <- bookmark_data$points
+        subset_list$restore(bookmark_data$filters$active, bookmark_data$filters$saved)
         ctx$reapply_round <- NULL
         ctx$flush_number <- NULL
       }
     })
+
     list(
-    load_data_trigger = load_data_trigger
+      load_data_trigger = load_data_trigger
     )
   })
 }

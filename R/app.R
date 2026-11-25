@@ -586,8 +586,9 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     # reactive values to keep track of genes
     all_genes <- reactiveValues(choices=NULL)
 
-    # list returned from bookmarking module containing reactive triggers
-    bookmarking <- NULL
+    # list returned from bookmarking module containing reactive triggers. Initialized
+    # here to prevent them from causing errors as the app loads
+    bookmarking <- list(load_data_trigger = reactiveVal(NULL))
 
     reset_data <- function(){
       # reset data
@@ -1535,12 +1536,14 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
       )
     })
 
-    apply_filters <- subsetServer('subset_tab',
+    subset_module <- subsetServer('subset_tab',
                                   app_object,
                                   subset_args,
                                   metadata_args,
                                   reactive({ all_genes$choices }),
                                   reactive({ selected_points$bc }))
+
+    apply_filters <- subset_module$filtered
 
     observeEvent(apply_filters(), {
       bc <- apply_filters()
@@ -1724,12 +1727,13 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     #################### Bookmarking ##########################
 
     bookmarking <- bookmarkingServer('bookmarking',
-                      selected_points,
+                      config,
                       current,
                       input,
                       assay_list,
-                      gene.to.plot,
-                      config
+                      selected_points,
+                      reactive({all_genes$choices}),
+                      subset_module
                       )
 
     ################## handle point selection #################
