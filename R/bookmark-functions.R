@@ -20,9 +20,9 @@ send_restore_probe <- function(session, flush_number) {
           list(flush_number = flush_number)
         )
       }
-    }, once = TRUE
+    },
+    once = TRUE
   )
-
 }
 
 #' Searches recursively from the root to find the
@@ -46,16 +46,20 @@ find_bookmark_dir <- function(id, root) {
   if (length(matches) == 1) matches[[1]] else NULL
 }
 
+get_bookmark_key <- function(path) {
+  paste0(basename(dirname(path)), '__', basename(path))
+}
+
 #' Builds the bookmark folder path for an assay
 #'
 #' @param lab_project A string containing lab/project, such as current$proj
-#' @param analysis The analysis file name such as basename(current$path)
+#' @param analysis_path The analysis file name such as basename(current$path)
 #' @param bookmarks_root The bookmarks root folder
 #'
 #' @return bookmarks_root/lab/project/analysis, or NULL if lab_project isn't
 #' in lab/project form.
 #'
-get_bookmarks_path <- function(lab_project, analysis, bookmarks_root) {
+get_bookmarks_path <- function(lab_project, analysis_path, bookmarks_root) {
   lab_project_split <- strsplit(
     lab_project,
     .Platform$file.sep,
@@ -70,6 +74,30 @@ get_bookmarks_path <- function(lab_project, analysis, bookmarks_root) {
   lab <- lab_project_split[1]
   project <- lab_project_split[2]
 
-  file.path(bookmarks_root, lab, project, analysis)
+  file.path(
+    bookmarks_root,
+    lab,
+    project,
+    get_bookmark_key(analysis_path)
+  )
 }
+
+
+#' Reads the stored values for a bookmark
+#'
+#' @param dir The bookmark folder named for the unique bookmark ID.
+#'
+#' @return The list saved in values.rds or NULL if it can't be read.
+#'
+read_bookmark_values <- function(dir) {
+  if (is.null(dir)) {
+    return(NULL)
+  }
+  values_file <- file.path(dir, 'values.rds')
+  if (!file.exists(values_file)) {
+    return(NULL)
+  }
+  tryCatch(readRDS(values_file), error = function(e) NULL)
+}
+
 

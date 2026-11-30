@@ -47,6 +47,9 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
   shinyOptions(
     load.interface = function(id, callback) {
       dir <- find_bookmark_dir(id, cfg$server$bookmarking$save_dir)
+      if (is.null(dir))  {
+        return()
+      }
       callback(dir)
     }
   )
@@ -96,7 +99,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                            class='btn-primary')
             ), # column
             column(1,
-              bookmarkingUI('bookmarking')
+              bookmarkingButtonUI('bookmarking')
            ) # column
           )
         ), # fluidRow
@@ -371,6 +374,9 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                     column(6,
                       tags$div(
                         DTOutput('analysis_desc')
+                      ),
+                      tags$div(
+                        bookmarkingDescUI('bookmarking')
                       )
                     )
                   )
@@ -1737,6 +1743,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     bookmarking <- bookmarkingServer('bookmarking',
                       config,
+                      user_details$username,
                       current,
                       input,
                       assay_list,

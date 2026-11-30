@@ -1,11 +1,7 @@
-bookmarkingUI <- function(id) {
-  ns <- NS(id)
-  actionButton(ns('bookmark_do'), "Bookmark")
-}
-
 bookmarkingServer <- function(
   id,
   config,
+  username,
   current,
   root_input,
   assay_list,
@@ -31,7 +27,7 @@ bookmarkingServer <- function(
       points = NULL,
       genes = NULL,
       filters = NULL,
-      metadata = NULL
+      location = NULL
     )
 
     # Holds contextual values that are
@@ -47,6 +43,12 @@ bookmarkingServer <- function(
     # Starts the bookmarking save process, disabling the native machanism to save inputs
     # for complete control over when and how the data is loaded back in.
     observeEvent(input$bookmark_do, {
+      showModal(bookmark_name_modal(session))
+    })
+
+    observeEvent(input$confirm_bookmark, {
+      req(current$proj, current$path)
+
       exclusion_list <- c(
         'gene.to.plot',
         'bookmark_probe_response',
@@ -70,7 +72,8 @@ bookmarkingServer <- function(
       )
 
       pending_save(list(
-        input = cleaned_input
+        input = cleaned_input,
+        label = input$bookmark_name
       ))
 
       root_session$doBookmark()
@@ -86,9 +89,12 @@ bookmarkingServer <- function(
         state$values$points <- selected_points$bc
         state$values$filters$active <- subset_list$applied_filters()
         state$values$filters$saved <- subset_list$saved_filters()
-        state$values$metadata$proj <- current$proj
-        state$values$metadata$analysis <- current$analysis
-        state$values$metadata$path <- current$path
+        state$values$location$proj <- current$proj
+        state$values$location$analysis <- current$analysis
+        state$values$location$path <- current$path
+        state$values$metadata$label <- pending_save()$label
+        state$values$metadata$modified_at <- format(Sys.time(), "%y-%m-%d, %H:%M")
+        state$values$metadata$username <- username
       },
       session = root_session
     )
@@ -116,17 +122,19 @@ bookmarkingServer <- function(
 
       # Gets project name from assay_list and ensures that the user has access to the
       # dataset at the same time
-      path <- values$metadata$path
-      proj <- NULL
-      if (is.character(path)) {
-        for (p in names(assay_list$l)) {
-          if (path %in% assay_list$l[[p]]) {
-            proj <- p
-            break
-          }
-        }
+      path <- values$location$path
+      proj <- values$location$proj
+      matched <- character(0)
+      if (is.character(path) && is.character(proj) && proj %in% names(assay_list$l)) {
+        candidates <- unname(assay_list$l[[proj]])
+        matched <- candidates[
+          get_bookmark_key(candidates) == get_bookmark_key(path)
+        ]
+
+        if (path %in% matched) matched <- path
       }
-      if (is.null(proj)) {
+
+      if (length(matched) != 1) {
         showNotification(
           'Could not load dataset for this bookmark. Make sure it still exists and you have access.',
           type = 'warning'
@@ -134,12 +142,14 @@ bookmarkingServer <- function(
         return()
       }
 
+      path <- matched
+
       # Restore proceeds
       bookmark_data$input <- values$input
       bookmark_data$genes <- values$genes
       bookmark_data$points <- values$points
       bookmark_data$filters <- values$filters
-      bookmark_data$metadata <- values$metadata
+      bookmark_data$location <- values$location
       restore_target_dataset(list(proj = proj, path = path))
       updateSelectizeInput(root_session, 'proj', selected = proj)
     })
@@ -201,7 +211,7 @@ bookmarkingServer <- function(
       req(current$proj)
       current_bookmarks_dir <- get_bookmarks_path(
         current$proj,
-        basename(current$path),
+        current$path,
         config()$server$bookmarking$save_dir
       )
       shinyOptions(
@@ -213,8 +223,77 @@ bookmarkingServer <- function(
       )
     })
 
+    output$bookmark_desc <- renderDT({
+        req(
+            root_input$proj,
+            root_input$analysis,
+            root_input$analysis != 'choose one'
+        )
+
+        bookmarks_dir <- get_bookmarks_path(root_input$proj, root_input$analysis, config()$server$bookmarking$save_dir)
+        bookmarks <- list.dirs(bookmarks_dir, recursive = FALSE)
+        metadata <- list()
+        for (bookmark in bookmarks) {
+          metadata <- c(metadata, list(read_bookmark_values(bookmark)$metadata))
+        }
+
+        df <- do.call(rbind, lapply(metadata, as.data.frame))
+
+        datatable(df, caption = tags$caption(
+          style = 'font-weight: bold, font-size: 15px;',
+            'Existing bookmarks for loaded analysis'
+        ))
+    })
+
     list(
       load_data_trigger = load_data_trigger
     )
   })
 }
+
+bookmarkingDescUI <- function(id) {
+  ns <- NS(id)
+  DTOutput(ns('bookmark_desc'))
+}
+bookmarkingButtonUI <- function(id) {
+  ns <- NS(id)
+  actionButton(ns('bookmark_do'), "Bookmark")
+}
+
+bookmark_name_modal <- function(session, loaded_bookmark = NULL) {
+  modalDialog(
+    title = 'Save current view',
+    textInput(
+        session$ns('bookmark_name'),
+        'Bookmark label',
+        value = loaded_bookmark,
+        placeholder = 'Enter a descriptive label',
+        width = '100%'
+    ),
+    DTOutput(session$ns('save_bookmarks_desc')),
+    fluidRow(
+      column(3,
+        strong('Force overwrite?'),
+        style='margin-top: 5px;'
+      ), # column
+      column(3,
+        selectInput(
+          session$ns('overwrite'),
+          label=NULL,
+          choices=c(FALSE, TRUE)
+        ) # selectInput
+      ) # column
+    ), # fluidRow
+    footer = tagList(
+      modalButton('Cancel'),
+      actionButton(
+        session$ns('confirm_bookmark'),
+        'Save Bookmark',
+        class = 'btn-primary'
+      )
+    ),
+    easyClose = TRUE,
+    size = 'l'
+  )
+}
+
