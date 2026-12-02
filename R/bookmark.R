@@ -158,13 +158,9 @@ bookmarkingServer <- function(
       session = root_session
     )
 
-    # Waits for assay_list to populate, then checks what the user is trying to load
-    # against it and kicks off the restore chain
-    observeEvent(assay_list$l, {
-      values <- pending_restore()
-      req(!is.null(values))
-      pending_restore(NULL)
-
+    # Single entry point for restores from a URL or the bookmarks table. Checks
+    # what the user is trying to load against assay_list and kicks off the restore chain
+    start_bookmark_restore <- function(values) {
       # Gets project name from assay_list and ensures that the user has access to the
       # dataset at the same time
       path <- values$location$path
@@ -195,8 +191,31 @@ bookmarkingServer <- function(
       bookmark_data$points <- values$points
       bookmark_data$filters <- values$filters
       bookmark_data$location <- values$location
-      restore_target_dataset(list(proj = proj, path = path))
-      updateSelectizeInput(root_session, 'proj', selected = proj)
+
+      # Dropdowns already on this dataset (table load): updating them
+      # wouldn't fire an input event, so start the load directly
+      if (identical(root_input$analysis, path)) {
+        begin_restore_load()
+      } else {
+        restore_target_dataset(list(proj = proj, path = path))
+        updateSelectizeInput(root_session, 'proj', selected = proj)
+      }
+    }
+
+    begin_restore_load <- function() {
+      load_data_trigger(load_data_trigger() + 1)
+
+      ctx$reapply_round <- 0
+      ctx$flush_number <- 0
+      send_restore_probe(root_session, ctx$flush_number)
+    }
+
+    # Waits for assay_list to populate before restoring a bookmark from the URL
+    observeEvent(assay_list$l, {
+      values <- pending_restore()
+      req(!is.null(values))
+      pending_restore(NULL)
+      start_bookmark_restore(values)
     })
 
     observeEvent(
@@ -214,12 +233,7 @@ bookmarkingServer <- function(
       target <- restore_target_dataset()
       req(target, identical(root_input$analysis, target$path))
       restore_target_dataset(NULL)
-
-      load_data_trigger(load_data_trigger() + 1)
-
-      ctx$reapply_round <- 0
-      ctx$flush_number <- 0
-      send_restore_probe(root_session, ctx$flush_number)
+      begin_restore_load()
     })
 
     # Waits for the browser to finish rendering its frame and triggers another
@@ -268,25 +282,32 @@ bookmarkingServer <- function(
       )
     })
 
+    # Bookmark folder for the dataset picked in the dropdowns
+    bookmarks_dir <- reactive({
+      req(
+        root_input$proj,
+        root_input$analysis,
+        root_input$analysis != 'choose one'
+      )
+      req(get_bookmarks_path(root_input$proj, root_input$analysis, config()$server$bookmarking$save_dir))
+    })
+
+    # One row per readable bookmark; id is kept for loading but not displayed
+    bookmarks_df <- reactive({
+      bookmarks_tick()
+      rbindlist(
+        lapply(list.dirs(bookmarks_dir(), recursive = FALSE), function(d) {
+          metadata <- read_bookmark_values(d)$metadata
+          if (!is.null(metadata)) c(id = basename(d), metadata)
+        }),
+        fill = TRUE
+      )
+    })
+
     output$bookmark_desc <- renderDT({
-        bookmarks_tick()
-        req(
-            root_input$proj,
-            root_input$analysis,
-            root_input$analysis != 'choose one'
-        )
+        df <- bookmarks_df()
 
-        bookmarks_dir <- get_bookmarks_path(root_input$proj, root_input$analysis, config()$server$bookmarking$save_dir)
-        req(bookmarks_dir)
-
-        metadata <- lapply(
-          list.dirs(bookmarks_dir, recursive = FALSE),
-          function(d) read_bookmark_values(d)$metadata
-        )
-
-        df <- rbindlist(metadata, fill = TRUE)
-
-        datatable(df,
+        datatable(df[, setdiff(names(df), 'id'), with = FALSE],
           selection = list(mode = 'single'),
           caption = tags$caption(
                     style = 'font-weight: bold; font-size: 15px;',
@@ -298,6 +319,23 @@ bookmarkingServer <- function(
         )
     })
 
+    observeEvent(input$bookmark_load, {
+      row <- input$bookmark_desc_rows_selected
+      if (length(row) != 1) {
+        showNotification(
+          'No bookmark selected! Click a bookmark in the table, then click "Load".',
+          type = 'warning'
+        )
+        return()
+      }
+      # Ignores clicks while a restore is already running
+      req(is.null(restore_target_dataset()), is.null(ctx$flush_number))
+
+      id <- bookmarks_df()$id[row]
+      updateQueryString(paste0('?_state_id_=', id), mode = 'push')
+      start_bookmark_restore(read_bookmark_values(file.path(bookmarks_dir(), id)))
+    })
+
     list(
       load_data_trigger = load_data_trigger
     )
@@ -306,7 +344,13 @@ bookmarkingServer <- function(
 
 bookmarkingDescUI <- function(id) {
   ns <- NS(id)
-  DTOutput(ns('bookmark_desc'))
+  tagList(
+    DTOutput(ns('bookmark_desc')),
+    br(),
+    fluidRow(style = 'margin-bottom: 10px',
+      column(1, actionButton(ns('bookmark_load'), 'Load', class = 'btn-primary'))
+    )
+  )
 }
 bookmarkingButtonUI <- function(id) {
   ns <- NS(id)
