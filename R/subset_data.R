@@ -1345,12 +1345,17 @@ subsetServer <- function(id, obj, args, metadata_args, gene_choices, selected_po
 
       }) # observeEvent
 
+      # Replaces all filter state, since a restore into an already loaded
+      # dataset doesn't go through reset_data()
       restore_filters <- function(active = NULL, saved = NULL) {
-        if(!is.null(saved)) saved_filters$all <- saved
+        saved_filters$all <- saved %||% list()
 
-        if(!is.null(active) && length(active$order) > 0 ) {
-          load_filter_set(active)
-        }
+        filter_levels$metadata$current <- filter_levels$metadata$full
+        filter_levels$metadata$dist$current <- lapply(filter_levels$metadata$dist$full,
+                                                 function(x) get_limits(x$mids))
+        filter_levels$gene$current <- filter_levels$gene$full
+        filter_levels$selection <- list()
+        load_filter_set(active %||% list())
 
         restore_apply(restore_apply() + 1)
       }

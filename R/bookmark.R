@@ -194,16 +194,20 @@ bookmarkingServer <- function(
 
       # Dropdowns already on this dataset (table load): updating them
       # wouldn't fire an input event, so start the load directly
+      target <- list(proj = proj, path = path)
       if (identical(root_input$analysis, path)) {
-        begin_restore_load()
+        begin_restore_load(target)
       } else {
-        restore_target_dataset(list(proj = proj, path = path))
+        restore_target_dataset(target)
         updateSelectizeInput(root_session, 'proj', selected = proj)
       }
     }
 
-    begin_restore_load <- function() {
-      load_data_trigger(load_data_trigger() + 1)
+    begin_restore_load <- function(target) {
+      # Skips reloading when the bookmarked dataset is already the loaded one
+      if (!identical(current$proj, target$proj) || !identical(current$path, target$path)) {
+        load_data_trigger(load_data_trigger() + 1)
+      }
 
       ctx$reapply_round <- 0
       ctx$flush_number <- 0
@@ -233,7 +237,7 @@ bookmarkingServer <- function(
       target <- restore_target_dataset()
       req(target, identical(root_input$analysis, target$path))
       restore_target_dataset(NULL)
-      begin_restore_load()
+      begin_restore_load(target)
     })
 
     # Waits for the browser to finish rendering its frame and triggers another
@@ -253,10 +257,10 @@ bookmarkingServer <- function(
           root_session,
           'gene.to.plot',
           choices = gene_choices(),
-          selected = bookmark_data$genes,
+          selected = bookmark_data$genes %||% character(0),
           server = TRUE
         )
-        selected_points$bc <- bookmark_data$points
+        selected_points$bc <- bookmark_data$points %||% list()
         subset_list$restore(
           bookmark_data$filters$active,
           bookmark_data$filters$saved
