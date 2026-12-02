@@ -118,6 +118,30 @@ write_bookmark_values <- function(dir, values) {
   }, error = function(e) FALSE)
 }
 
+#' Deletes a bookmark folder and everything in it
+#'
+#' @param dir The bookmark folder named for the unique bookmark ID.
+#'
+#' @return TRUE if the folder existed and was removed, FALSE otherwise.
+#'
+delete_bookmark <- function(dir) {
+  dir.exists(dir) && unlink(dir, recursive = TRUE) == 0
+}
+
+#' Can a user overwrite or delete a bookmark?
+#'
+#' @param created_by Username stored in the bookmark metadata.
+#' @param username Username of who wants to modify the bookmark.
+#' @param is_admin boolean is the user an admin?
+#'
+#' @return TRUE for admins or the bookmark's creator, FALSE otherwise.
+#'
+can_modify_bookmark <- function(created_by, username, is_admin) {
+  isTRUE(is_admin) ||
+    (is.character(username) && length(username) == 1 && nzchar(username) &&
+       identical(created_by, username))
+}
+
 
 ##### Labels #####
 
@@ -187,7 +211,7 @@ validate_new_bookmark_label <- function(
         )
       ))
     }
-    if (!(isTRUE(is_admin) || identical(existing$created_by, username))) {
+    if (!can_modify_bookmark(existing$created_by, username, is_admin)) {
       return(list(
         valid = FALSE, label = label,
         message = paste0('Bookmark: ',

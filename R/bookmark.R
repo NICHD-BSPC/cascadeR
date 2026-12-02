@@ -57,7 +57,7 @@ bookmarkingServer <- function(
                                         current$proj,
                                         current$path,
                                         config()$server$bookmarking$save_dir,
-                                        username,
+                                        username(),
                                         settings()$is_admin,
                                         as.logical(input$overwrite)
                                         )
@@ -110,7 +110,7 @@ bookmarkingServer <- function(
         metadata = list(
           label = label_validation$label,
           modified_at = format(Sys.time(), "%y-%m-%d, %H:%M"),
-          created_by = username %||% 'Unknown'
+          created_by = username() %||% 'Unknown'
         )
       )
 
@@ -323,9 +323,17 @@ bookmarkingServer <- function(
         )
     })
 
-    observeEvent(input$bookmark_load, {
+    # Bookmark folder for the row selected in the table, or NULL
+    selected_bookmark_dir <- reactive({
       row <- input$bookmark_desc_rows_selected
-      if (length(row) != 1) {
+      df <- bookmarks_df()
+      if (length(row) != 1 || row > nrow(df)) return(NULL)
+      file.path(bookmarks_dir(), df$id[row])
+    })
+
+    observeEvent(input$bookmark_load, {
+      dir <- selected_bookmark_dir()
+      if (is.null(dir)) {
         showNotification(
           'No bookmark selected! Click a bookmark in the table, then click "Load".',
           type = 'warning'
@@ -335,9 +343,59 @@ bookmarkingServer <- function(
       # Ignores clicks while a restore is already running
       req(is.null(restore_target_dataset()), is.null(ctx$flush_number))
 
-      id <- bookmarks_df()$id[row]
-      updateQueryString(paste0('?_state_id_=', id), mode = 'push')
-      start_bookmark_restore(read_bookmark_values(file.path(bookmarks_dir(), id)))
+      updateQueryString(paste0('?_state_id_=', basename(dir)), mode = 'push')
+      start_bookmark_restore(read_bookmark_values(dir))
+    })
+
+    # Bookmark folder that passed the permission check and awaits confirmation.
+    # confirm_delete only acts on this, so the check can't be skipped.
+    pending_delete <- reactiveVal(NULL)
+
+    observeEvent(input$bookmark_delete, {
+      dir <- selected_bookmark_dir()
+      if (is.null(dir)) {
+        showNotification(
+          'No bookmark selected',
+          type = 'warning'
+        )
+        return()
+      }
+
+      metadata <- read_bookmark_values(dir)$metadata
+      if (!can_modify_bookmark(metadata$created_by, username(), settings()$is_admin)) {
+        showNotification(
+          paste0(
+            'Bookmark "', metadata$label, '" was made by ',
+            metadata$created_by %||% 'Unknown',
+            '. Only they or an admin can delete it.'
+          ),
+          type = 'error'
+        )
+        return()
+      }
+
+      pending_delete(dir)
+      showModal(bookmark_delete_modal(session, metadata$label))
+    })
+
+    observeEvent(input$confirm_delete, {
+      dir <- pending_delete()
+      req(dir)
+      pending_delete(NULL)
+      removeModal()
+
+      if (!delete_bookmark(dir)) {
+        showNotification('Unable to delete bookmark.', type = 'error')
+        return()
+      }
+
+      # Drops the URL's bookmark id if it points at the deleted bookmark
+      if (identical(getQueryString(root_session)[['_state_id_']], basename(dir))) {
+        updateQueryString('?', mode = 'replace', session = root_session)
+      }
+
+      bookmarks_tick(bookmarks_tick() + 1)
+      showNotification('Bookmark deleted.')
     })
 
     list(
@@ -352,7 +410,8 @@ bookmarkingDescUI <- function(id) {
     DTOutput(ns('bookmark_desc')),
     br(),
     fluidRow(style = 'margin-bottom: 10px',
-      column(1, actionButton(ns('bookmark_load'), 'Load', class = 'btn-primary'))
+      column(1, actionButton(ns('bookmark_load'), 'Load', class = 'btn-primary')),
+      column(1, actionButton(ns('bookmark_delete'), 'Delete'))
     )
   )
 }
@@ -395,6 +454,22 @@ bookmark_name_modal <- function(session, loaded_bookmark = NULL) {
     ),
     easyClose = TRUE,
     size = 'l'
+  )
+}
+
+bookmark_delete_modal <- function(session, label) {
+  modalDialog(
+    title = 'Delete bookmark',
+    paste0('Are you sure you want to delete the bookmark "', label, '"?'),
+    footer = tagList(
+      modalButton('Cancel'),
+      actionButton(
+        session$ns('confirm_delete'),
+        'Delete Bookmark',
+        class = 'btn-danger'
+      )
+    ),
+    easyClose = TRUE
   )
 }
 

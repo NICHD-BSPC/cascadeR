@@ -1744,7 +1744,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     bookmarking <- bookmarkingServer('bookmarking',
                       config,
                       settings,
-                      user_details$username,
+                      reactive({ user_details$username }),
                       current,
                       input,
                       assay_list,
