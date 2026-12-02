@@ -1,6 +1,7 @@
 bookmarkingServer <- function(
   id,
   config,
+  settings,
   username,
   current,
   root_input,
@@ -49,6 +50,30 @@ bookmarkingServer <- function(
     observeEvent(input$confirm_bookmark, {
       req(current$proj, current$path)
 
+      label_validation <- validate_new_bookmark_label(input$bookmark_name,
+                                        current$proj,
+                                        current$path,
+                                        config()$server$bookmarking$save_dir,
+                                        username,
+                                        settings()$is_admin,
+                                        as.logical(input$overwrite)
+                                        )
+
+      if (!label_validation$valid) {
+        showNotification(
+          label_validation$message,
+          type = 'error'
+        )
+        return()
+      } else {
+        showNotification(
+          label_validation$message
+        )
+      }
+
+
+      removeModal()
+
       exclusion_list <- c(
         'gene.to.plot',
         'bookmark_probe_response',
@@ -73,7 +98,7 @@ bookmarkingServer <- function(
 
       pending_save(list(
         input = cleaned_input,
-        label = input$bookmark_name
+        label = label_validation$label
       ))
 
       root_session$doBookmark()
@@ -94,7 +119,7 @@ bookmarkingServer <- function(
         state$values$location$path <- current$path
         state$values$metadata$label <- pending_save()$label
         state$values$metadata$modified_at <- format(Sys.time(), "%y-%m-%d, %H:%M")
-        state$values$metadata$username <- username
+        state$values$metadata$created_by <- username %||% 'Unknown'
       },
       session = root_session
     )
@@ -231,18 +256,25 @@ bookmarkingServer <- function(
         )
 
         bookmarks_dir <- get_bookmarks_path(root_input$proj, root_input$analysis, config()$server$bookmarking$save_dir)
-        bookmarks <- list.dirs(bookmarks_dir, recursive = FALSE)
-        metadata <- list()
-        for (bookmark in bookmarks) {
-          metadata <- c(metadata, list(read_bookmark_values(bookmark)$metadata))
-        }
+        req(bookmarks_dir)
 
-        df <- do.call(rbind, lapply(metadata, as.data.frame))
+        metadata <- lapply(
+          list.dirs(bookmarks_dir, recursive = FALSE),
+          function(d) read_bookmark_values(d)$metadata
+        )
 
-        datatable(df, caption = tags$caption(
-          style = 'font-weight: bold, font-size: 15px;',
-            'Existing bookmarks for loaded analysis'
-        ))
+        df <- rbindlist(metadata, fill = TRUE)
+
+        datatable(df,
+          selection = list(mode = 'single'),
+          caption = tags$caption(
+                    style = 'font-weight: bold; font-size: 15px;',
+                      'Existing bookmarks for analysis'
+                    ),
+          options = list(
+            dom = 'tp'
+          )
+        )
     })
 
     list(

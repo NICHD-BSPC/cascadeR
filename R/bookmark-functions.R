@@ -101,3 +101,100 @@ read_bookmark_values <- function(dir) {
 }
 
 
+##### Labels #####
+
+#' Validates a label for a new bookmark
+#'
+#' @param label The proposed bookmark label.
+#' @param project The project containing the assay.
+#' @param analysis The assay analysis name.
+#' @param bookmarks_root The root bookmark storage directory.
+#' @param username username of whoe wants to modify a bookmark.
+#' @param is_admin boolean is the user an admin?
+#' @param overwrite boolean overwrite existing bookmark?
+#'
+#' @return A list containing the validation result, cleaned label, and
+#' an error message when validation fails.
+#'
+validate_new_bookmark_label <- function(
+  label,
+  project,
+  analysis,
+  bookmarks_root,
+  username,
+  is_admin,
+  overwrite=FALSE
+) {
+  # Trim and collapse whitespace; case is kept for display
+  label <- gsub('[[:space:]]+', ' ', trimws(label %||% ''))
+
+  if (!nzchar(label)) {
+    return(list(
+      valid = FALSE,
+      label = label,
+      message = 'Enter a bookmark label.'
+    ))
+  }
+
+  bookmarks_dir <- get_bookmarks_path(
+    project,
+    analysis,
+    bookmarks_root
+  )
+
+  if (is.null(bookmarks_dir)) {
+    return(list(
+      valid = FALSE,
+      label = label,
+      message = 'Unable to determine the bookmark location.'
+    ))
+  }
+
+  existing_bookmark_dirs <- list.dirs(bookmarks_dir, recursive = FALSE)
+  existing_bookmarks <- lapply(existing_bookmark_dirs,
+                               function(d) read_bookmark_values(d)$metadata)
+  names(existing_bookmarks) <- basename(existing_bookmark_dirs)
+  clean <- function(x) tolower(gsub('[[:space:]]+', ' ', trimws(x %||% '')))
+  matches <- Filter(function(m) identical(clean(m$label), clean(label)), existing_bookmarks)
+  if (length(matches) > 0) {
+    existing <- matches[[1]]
+    existing_id <- names(matches)[1]
+    if(!overwrite){
+      return(list(
+        valid = FALSE,
+        label = label,
+        message = paste(
+          'Bookmark with that label already exists',
+          'for this analysis! To overwrite set "Force overwrite?" to TRUE'
+        )
+      ))
+    }
+    if (!(isTRUE(is_admin) || identical(existing$created_by, username))) {
+      return(list(
+        valid = FALSE, label = label,
+        message = paste0('Bookmark: ',
+          label,
+          ' was made by: ',
+          existing$created_by %||% 'Unknown',
+          '. Only they or an admin can overwrite it.')
+        )
+      )
+    }
+    return(list(
+      valid = TRUE,
+      label = label,
+      message = paste0(
+        'Overwriting bookmark "', label, '"'
+      ),
+      overwrite_id = existing_id
+    ))
+
+  }
+
+  list(
+    valid = TRUE,
+    label = label,
+    message = 'Bookmark label is valid...'
+  )
+}
+
