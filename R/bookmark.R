@@ -15,6 +15,9 @@ bookmarkingServer <- function(
 
     pending_save <- reactiveVal(NULL)
 
+    # Bumped after each save so the bookmark table refreshes
+    bookmarks_tick <- reactiveVal(0)
+
     # Holds bookmark data until access is verified
     pending_restore <- reactiveVal(NULL)
 
@@ -91,36 +94,53 @@ bookmarkingServer <- function(
           )
       ]
 
-      setBookmarkExclude(
-        names(all_input),
-        session = root_session
+      values <- list(
+        input = cleaned_input,
+        genes = root_input$gene.to.plot,
+        points = selected_points$bc,
+        filters = list(
+          active = subset_list$applied_filters(),
+          saved = subset_list$saved_filters()
+        ),
+        location = list(
+          proj = current$proj,
+          analysis = current$analysis,
+          path = current$path
+        ),
+        metadata = list(
+          label = label_validation$label,
+          modified_at = format(Sys.time(), "%y-%m-%d, %H:%M"),
+          created_by = username %||% 'Unknown'
+        )
       )
 
-      pending_save(list(
-        input = cleaned_input,
-        label = label_validation$label
-      ))
+      # Overwrites replace values.rds in place so the bookmark keeps its id and URL
+      dir <- label_validation$overwrite_dir
+      if (is.null(dir)) {
+        setBookmarkExclude(
+          names(all_input),
+          session = root_session
+        )
+        pending_save(values)
+        root_session$doBookmark()
+      } else {
+        existing <- read_bookmark_values(dir)
+        values$metadata$created_by <- existing$metadata$created_by %||% 'Unknown'
+        if (is.null(existing) || !write_bookmark_values(dir, values)) {
+          showNotification('Could not overwrite the bookmark.', type = 'error')
+          return()
+        }
+        showNotification(paste0('Bookmark "', label_validation$label, '" overwritten.'))
+      }
 
-      root_session$doBookmark()
+      bookmarks_tick(bookmarks_tick() + 1)
     })
 
-    # Since the native input saving is not running, inputs and other data
-    # must be saved manually. The bookmarking will save everyhting in values to
-    # a values.rds file in the bookmark save dir.
+    # Since the native input saving is not running, the values built in
+    # confirm_bookmark are copied into state$values, which Shiny writes to
+    # values.rds in the bookmark save dir.
     onBookmark(
-      function(state) {
-        state$values$input <- pending_save()$input
-        state$values$genes <- root_input$gene.to.plot
-        state$values$points <- selected_points$bc
-        state$values$filters$active <- subset_list$applied_filters()
-        state$values$filters$saved <- subset_list$saved_filters()
-        state$values$location$proj <- current$proj
-        state$values$location$analysis <- current$analysis
-        state$values$location$path <- current$path
-        state$values$metadata$label <- pending_save()$label
-        state$values$metadata$modified_at <- format(Sys.time(), "%y-%m-%d, %H:%M")
-        state$values$metadata$created_by <- username %||% 'Unknown'
-      },
+      function(state) list2env(pending_save(), envir = state$values),
       session = root_session
     )
 
@@ -249,6 +269,7 @@ bookmarkingServer <- function(
     })
 
     output$bookmark_desc <- renderDT({
+        bookmarks_tick()
         req(
             root_input$proj,
             root_input$analysis,

@@ -100,6 +100,24 @@ read_bookmark_values <- function(dir) {
   tryCatch(readRDS(values_file), error = function(e) NULL)
 }
 
+#' Writes the stored values for a bookmark, replacing any existing values.rds
+#'
+#' @param dir The bookmark folder named for the unique bookmark ID.
+#' @param values Named list of values to store.
+#'
+#' @return TRUE if the file was written, FALSE otherwise.
+#'
+write_bookmark_values <- function(dir, values) {
+  tryCatch({
+    # Shiny stores values.rds as an environment, so match that format
+    saveRDS(
+      list2env(values, envir = new.env(parent = emptyenv())),
+      file.path(dir, 'values.rds')
+    )
+    TRUE
+  }, error = function(e) FALSE)
+}
+
 
 ##### Labels #####
 
@@ -113,8 +131,8 @@ read_bookmark_values <- function(dir) {
 #' @param is_admin boolean is the user an admin?
 #' @param overwrite boolean overwrite existing bookmark?
 #'
-#' @return A list containing the validation result, cleaned label, and
-#' an error message when validation fails.
+#' @return A list containing the validation result, cleaned label, a message,
+#' and overwrite_dir (the existing bookmark folder) when overwriting.
 #'
 validate_new_bookmark_label <- function(
   label,
@@ -186,7 +204,7 @@ validate_new_bookmark_label <- function(
       message = paste0(
         'Overwriting bookmark "', label, '"'
       ),
-      overwrite_id = existing_id
+      overwrite_dir = file.path(bookmarks_dir, existing_id)
     ))
 
   }
