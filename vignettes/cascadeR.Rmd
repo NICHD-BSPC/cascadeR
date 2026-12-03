@@ -256,12 +256,12 @@ the dataset. Now click 'Go' to load the data.
 
 ![ ](images/02_pre_load.png){width=600px}
 
-Now carnation will load the pbmc data and switch to the "Summary" tab.
+Now cascadeR will load the pbmc data and switch to the "Summary" tab.
 
 ## General layout
 
 The interface of CascadeR consists of a clean tabbed layout to organize various
-modules, a main central panel for content, a sidebar containing varoious settings and
+modules, a main central panel for content, a sidebar containing various settings and
 'Gene scratchpad' buttons and a "Take a tour" button at the top for a quick visual
 introduction.
 
