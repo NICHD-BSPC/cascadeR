@@ -46,6 +46,22 @@ find_bookmark_dir <- function(id, root) {
   if (length(matches) == 1) matches[[1]] else NULL
 }
 
+#' Builds the shareable URL that restores a bookmark
+#'
+#' @param client_data The session's `clientData`, or any list with url_protocol,
+#' url_hostname, url_port and url_pathname.
+#' @param id The unique id for a bookmark.
+#'
+#' @return A URL string ending in `?_state_id_=<id>`.
+#'
+bookmark_url <- function(client_data, id) {
+  paste0(
+    client_data$url_protocol, '//', client_data$url_hostname,
+    if (nzchar(client_data$url_port)) paste0(':', client_data$url_port),
+    client_data$url_pathname, '?_state_id_=', id
+  )
+}
+
 get_bookmark_key <- function(path) {
   paste0(basename(dirname(path)), '__', basename(path))
 }

@@ -1473,11 +1473,14 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     output$current_obj <- renderUI({
       req(current$proj)
 
+      bookmark_label <- bookmarking$loaded_bookmark_label()
+
       tags$div(
         class='div-stats-card',
         tags$p('Currently loaded:'),
         tags$p('  - Project: ', tags$i(current$proj)),
-        tags$p('  - Analysis: ', tags$i(current$analysis))
+        tags$p('  - Analysis: ', tags$i(current$analysis)),
+        if (!is.null(bookmark_label)) tags$p('  - Bookmark: ', tags$i(bookmark_label))
       )
     })
 

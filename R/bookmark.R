@@ -44,10 +44,25 @@ bookmarkingServer <- function(
     # Is passed to the main app to act as a signal to load the data
     load_data_trigger <- reactiveVal(0)
 
+    # Last bookmark saved, overwritten or restored: list(id, label, proj, path)
+    loaded_bookmark <- reactiveVal(NULL)
+
+    # The last bookmark saved, overwritten or restored, but only while its
+    # dataset is still the one loaded
+    current_bookmark <- reactive({
+      bookmark <- loaded_bookmark()
+      if (is.null(bookmark)) return(NULL)
+
+      same_dataset <- identical(bookmark$proj, current$proj) &&
+        identical(bookmark$path, current$path)
+
+      if (same_dataset) bookmark else NULL
+    })
+
     # Starts the bookmarking save process, disabling the native machanism to save inputs
     # for complete control over when and how the data is loaded back in.
     observeEvent(input$bookmark_do, {
-      showModal(bookmark_name_modal(session))
+      showModal(bookmark_name_modal(session, current_bookmark()$label))
     })
 
     observeEvent(input$confirm_bookmark, {
@@ -131,6 +146,13 @@ bookmarkingServer <- function(
           return()
         }
         showNotification(paste0('Bookmark "', label_validation$label, '" overwritten.'))
+        loaded_bookmark(list(
+          id = basename(dir),
+          label = label_validation$label,
+          proj = current$proj,
+          path = current$path
+        ))
+        showModal(bookmark_url_modal(bookmark_url(session$clientData, basename(dir))))
       }
 
       bookmarks_tick(bookmarks_tick() + 1)
@@ -147,20 +169,34 @@ bookmarkingServer <- function(
     onBookmarked(
       function(url) {
         updateQueryString(url)
+        saved <- isolate(pending_save())
+        loaded_bookmark(list(
+          id = parseQueryString(sub('^[^?]*', '', url))[['_state_id_']],
+          label = saved$metadata$label,
+          proj = saved$location$proj,
+          path = saved$location$path
+        ))
+        showModal(bookmark_url_modal(
+          isolate(bookmark_url(session$clientData, loaded_bookmark()$id))
+        ))
       },
       session = root_session
     )
 
+    # state$dir is the bookmark folder, named for its id
     onRestore(
       function(state) {
-        pending_restore(state$values)
+        pending_restore(list(
+          values = state$values,
+          id = if (!is.null(state$dir)) basename(state$dir)
+        ))
       },
       session = root_session
     )
 
     # Single entry point for restores from a URL or the bookmarks table. Checks
     # what the user is trying to load against assay_list and kicks off the restore chain
-    start_bookmark_restore <- function(values) {
+    start_bookmark_restore <- function(values, id) {
       # Gets project name from assay_list and ensures that the user has access to the
       # dataset at the same time
       path <- values$location$path
@@ -184,6 +220,12 @@ bookmarkingServer <- function(
       }
 
       path <- matched
+      loaded_bookmark(list(
+        id = id,
+        label = values$metadata$label,
+        proj = proj,
+        path = path
+      ))
 
       # Restore proceeds
       bookmark_data$input <- values$input
@@ -216,10 +258,10 @@ bookmarkingServer <- function(
 
     # Waits for assay_list to populate before restoring a bookmark from the URL
     observeEvent(assay_list$l, {
-      values <- pending_restore()
-      req(!is.null(values))
+      pending <- pending_restore()
+      req(!is.null(pending))
       pending_restore(NULL)
-      start_bookmark_restore(values)
+      start_bookmark_restore(pending$values, pending$id)
     })
 
     observeEvent(
@@ -310,15 +352,18 @@ bookmarkingServer <- function(
 
     output$bookmark_desc <- renderDT({
         df <- bookmarks_df()
+        selected <- which(df$id %in% current_bookmark()$id)
 
         datatable(df[, setdiff(names(df), 'id'), with = FALSE],
-          selection = list(mode = 'single'),
+          selection = list(mode = 'single', selected = selected),
           caption = tags$caption(
                     style = 'font-weight: bold; font-size: 15px;',
                       'Existing bookmarks for analysis'
                     ),
           options = list(
-            dom = 'tp'
+            dom = 'tp',
+            # Opens on the page holding the selected row
+            displayStart = if (length(selected)) (selected - 1) %/% 10 * 10 else 0
           )
         )
     })
@@ -344,7 +389,19 @@ bookmarkingServer <- function(
       req(is.null(restore_target_dataset()), is.null(ctx$flush_number))
 
       updateQueryString(paste0('?_state_id_=', basename(dir)), mode = 'push')
-      start_bookmark_restore(read_bookmark_values(dir))
+      start_bookmark_restore(read_bookmark_values(dir), basename(dir))
+    })
+
+    observeEvent(input$bookmark_show_url, {
+      dir <- selected_bookmark_dir()
+      if (is.null(dir)) {
+        showNotification(
+          'No bookmark selected! Click a bookmark in the table, then click "Show URL".',
+          type = 'warning'
+        )
+        return()
+      }
+      showModal(bookmark_url_modal(bookmark_url(session$clientData, basename(dir))))
     })
 
     # Bookmark folder that passed the permission check and awaits confirmation.
@@ -394,12 +451,14 @@ bookmarkingServer <- function(
         updateQueryString('?', mode = 'replace', session = root_session)
       }
 
+      if (identical(loaded_bookmark()$id, basename(dir))) loaded_bookmark(NULL)
       bookmarks_tick(bookmarks_tick() + 1)
       showNotification('Bookmark deleted.')
     })
 
     list(
-      load_data_trigger = load_data_trigger
+      load_data_trigger = load_data_trigger,
+      loaded_bookmark_label = reactive(current_bookmark()$label)
     )
   })
 }
@@ -411,7 +470,9 @@ bookmarkingDescUI <- function(id) {
     br(),
     fluidRow(style = 'margin-bottom: 10px',
       column(1, actionButton(ns('bookmark_load'), 'Load', class = 'btn-primary')),
-      column(1, actionButton(ns('bookmark_delete'), 'Delete'))
+      column(1, actionButton(ns('bookmark_delete'), 'Delete')),
+      column(8, span()),
+      column(1, actionButton(ns('bookmark_show_url'), 'Show URL'))
     )
   )
 }
@@ -470,6 +531,23 @@ bookmark_delete_modal <- function(session, label) {
       )
     ),
     easyClose = TRUE
+  )
+}
+
+bookmark_url_modal <- function(url) {
+  modalDialog(
+    fluidRow(
+      column(12,
+        'You can share this session using this URL:',
+        br(), br(),
+        strong(url),
+        br(), br(),
+        em('Note: This link will only work for users with access to the data.')
+      ) # column
+    ), # fluidRow
+    title = 'Bookmark URL',
+    easyClose = TRUE,
+    size = 'l'
   )
 }
 
