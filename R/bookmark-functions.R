@@ -116,6 +116,33 @@ read_bookmark_values <- function(dir) {
   tryCatch(readRDS(values_file), error = function(e) NULL)
 }
 
+#' Lists the saved bookmarks in a folder
+#'
+#' @param dir An assay's bookmark folder (bookmarks_root/lab/project/analysis).
+#'
+#' @return A data.table with the id (folder name) and metadata columns of each
+#' readable bookmark; zero rows, with the same columns, when there are none.
+#'
+list_bookmarks <- function(dir) {
+  bookmarks <- rbindlist(
+    lapply(list.dirs(dir, recursive = FALSE), function(d) {
+      metadata <- read_bookmark_values(d)$metadata
+      if (!is.null(metadata)) c(id = basename(d), metadata)
+    }),
+    fill = TRUE
+  )
+
+  if (nrow(bookmarks) == 0) {
+    return(data.table::data.table(
+      id = character(),
+      label = character(),
+      modified_at = character(),
+      created_by = character()
+    ))
+  }
+  bookmarks
+}
+
 #' Writes the stored values for a bookmark, replacing any existing values.rds
 #'
 #' @param dir The bookmark folder named for the unique bookmark ID.

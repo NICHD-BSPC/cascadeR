@@ -338,34 +338,47 @@ bookmarkingServer <- function(
       req(get_bookmarks_path(root_input$proj, root_input$analysis, config()$server$bookmarking$save_dir))
     })
 
-    # One row per readable bookmark; id is kept for loading but not displayed
+    # One row per readable bookmark in the dropdown-selected dataset
     bookmarks_df <- reactive({
       bookmarks_tick()
-      rbindlist(
-        lapply(list.dirs(bookmarks_dir(), recursive = FALSE), function(d) {
-          metadata <- read_bookmark_values(d)$metadata
-          if (!is.null(metadata)) c(id = basename(d), metadata)
-        }),
-        fill = TRUE
-      )
+      list_bookmarks(bookmarks_dir())
+    })
+
+    # Same, for the loaded dataset. Shown in the save modal.
+    current_bookmarks_df <- reactive({
+      req(current$proj, current$path)
+      bookmarks_tick()
+      list_bookmarks(req(get_bookmarks_path(
+        current$proj,
+        current$path,
+        config()$server$bookmarking$save_dir
+      )))
     })
 
     output$bookmark_desc <- renderDT({
-        df <- bookmarks_df()
-        selected <- which(df$id %in% current_bookmark()$id)
+      bookmarks_datatable(
+        bookmarks_df(),
+        current_bookmark()$id,
+        'Existing bookmarks for analysis'
+      )
+    })
 
-        datatable(df[, setdiff(names(df), 'id'), with = FALSE],
-          selection = list(mode = 'single', selected = selected),
-          caption = tags$caption(
-                    style = 'font-weight: bold; font-size: 15px;',
-                      'Existing bookmarks for analysis'
-                    ),
-          options = list(
-            dom = 'tp',
-            # Opens on the page holding the selected row
-            displayStart = if (length(selected)) (selected - 1) %/% 10 * 10 else 0
-          )
-        )
+    output$save_bookmarks_desc <- renderDT({
+      bookmarks_datatable(
+        current_bookmarks_df(),
+        current_bookmark()$id,
+        'Existing bookmarks for loaded analysis'
+      )
+    })
+
+    # Clicking an existing bookmark in the save modal copies its label, to
+    # make overwriting easy
+    observeEvent(input$save_bookmarks_desc_rows_selected, {
+      row <- input$save_bookmarks_desc_rows_selected
+      df <- current_bookmarks_df()
+      if (length(row) == 1 && row <= nrow(df)) {
+        updateTextInput(session, 'bookmark_name', value = df$label[row])
+      }
     })
 
     # Bookmark folder for the row selected in the table, or NULL
@@ -515,6 +528,25 @@ bookmark_name_modal <- function(session, loaded_bookmark = NULL) {
     ),
     easyClose = TRUE,
     size = 'l'
+  )
+}
+
+# Table of saved bookmarks, hiding id. Preselects the row for selected_id and
+# opens on the page holding it.
+bookmarks_datatable <- function(df, selected_id, caption) {
+  selected <- which(df$id %in% selected_id)
+
+  datatable(
+    df[, setdiff(names(df), 'id'), with = FALSE],
+    selection = list(mode = 'single', selected = selected),
+    caption = tags$caption(
+      style = 'font-weight: bold; font-size: 15px;',
+      caption
+    ),
+    options = list(
+      dom = 'tp',
+      displayStart = if (length(selected)) (selected - 1) %/% 10 * 10 else 0
+    )
   )
 }
 
