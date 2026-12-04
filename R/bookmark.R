@@ -381,13 +381,34 @@ bookmarkingServer <- function(
       }
     })
 
-    # Bookmark folder for the row selected in the table, or NULL
-    selected_bookmark_dir <- reactive({
+    # Row of bookmarks_df for the bookmark selected in the table, or NULL
+    selected_bookmark <- reactive({
       row <- input$bookmark_desc_rows_selected
       df <- bookmarks_df()
       if (length(row) != 1 || row > nrow(df)) return(NULL)
-      file.path(bookmarks_dir(), df$id[row])
+      df[row, ]
     })
+
+    # Bookmark folder for the row selected in the table, or NULL
+    selected_bookmark_dir <- reactive({
+      id <- selected_bookmark()$id
+      if (is.null(id)) return(NULL)
+      file.path(bookmarks_dir(), id)
+    })
+
+    # Flags read by the conditionalPanels in bookmarkingDescUI. They must stay
+    # active while hidden, since they decide whether their own panel is shown.
+    output$has_bookmarks <- reactive(nrow(bookmarks_df()) > 0)
+    outputOptions(output, 'has_bookmarks', suspendWhenHidden = FALSE)
+
+    # Only hides the Delete button; the bookmark_delete handler still checks
+    # permission itself.
+    output$can_modify_selected <- reactive({
+      bookmark <- selected_bookmark()
+      !is.null(bookmark) &&
+        can_modify_bookmark(bookmark$created_by, username(), settings()$is_admin)
+    })
+    outputOptions(output, 'can_modify_selected', suspendWhenHidden = FALSE)
 
     observeEvent(input$bookmark_load, {
       dir <- selected_bookmark_dir()
@@ -478,14 +499,19 @@ bookmarkingServer <- function(
 
 bookmarkingDescUI <- function(id) {
   ns <- NS(id)
-  tagList(
+  conditionalPanel('output.has_bookmarks', ns = ns,
     DTOutput(ns('bookmark_desc')),
     br(),
     fluidRow(style = 'margin-bottom: 10px',
-      column(1, actionButton(ns('bookmark_load'), 'Load', class = 'btn-primary')),
-      column(1, actionButton(ns('bookmark_delete'), 'Delete')),
-      column(8, span()),
-      column(1, actionButton(ns('bookmark_show_url'), 'Show URL'))
+      column(8,
+        actionButton(ns('bookmark_load'), 'Load', class = 'btn-primary'),
+        actionButton(ns('bookmark_show_url'), 'Show URL', style = 'margin-left: 8px;')
+      ),
+      column(4, style = 'text-align: right;',
+        conditionalPanel('output.can_modify_selected', ns = ns,
+          actionButton(ns('bookmark_delete'), 'Delete')
+        )
+      )
     )
   )
 }
