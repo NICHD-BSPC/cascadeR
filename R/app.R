@@ -42,8 +42,9 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     }
   }
 
-  # When shiny recieves a request it uses the function in this option to find the
-  # correct bookmark
+  # Finds the bookmark folder for a restore URL. Set here, not in
+  # bookmarkingServer, because Shiny calls it before the session's server
+  # code runs. Layout: see get_analysis_bookmarks_dir().
   shinyOptions(
     load.interface = function(id, callback) {
       dir <- find_bookmark_dir(id, cfg$server$bookmarking$save_dir)
@@ -601,9 +602,6 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     # reactive values to keep track of genes
     all_genes <- reactiveValues(choices=NULL)
 
-    # list returned from bookmarking module containing reactive triggers. Initialized
-    # here to prevent them from causing errors as the app loads
-    bookmarking <- list(load_data_trigger = reactiveVal(NULL))
 
     reset_data <- function(){
       # reset data
@@ -1473,7 +1471,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     output$current_obj <- renderUI({
       req(current$proj)
 
-      bookmark_label <- bookmarking$loaded_bookmark_label()
+      bookmark_label <- bookmarking$current_bookmark_label()
 
       tags$div(
         class='div-stats-card',

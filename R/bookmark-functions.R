@@ -1,3 +1,11 @@
+#' Sends saved input values to the client
+#'
+#' @param input Named list of saved inputs (values$input).
+#' @param session The root session.
+#'
+#' @return Called for its side effect. Inputs missing from the page are ignored
+#' by the client, which is why the probe rounds call this more than once.
+#'
 apply_restored_input <- function(input, session) {
   for (id in names(input)) {
     if (is.null(input[[id]])) {
@@ -10,6 +18,16 @@ apply_restored_input <- function(input, session) {
   }
 }
 
+#' Asks the client to answer once the current flush has rendered
+#'
+#' Sends 'bookmark_restore_probe'; bookmarking.js replies by setting the root
+#' input 'bookmark_probe_response'. Both names are fixed in that file.
+#'
+#' @param session The root session.
+#' @param flush_number Round counter echoed back by the client.
+#'
+#' @return Called for its side effect.
+#'
 send_restore_probe <- function(session, flush_number) {
   force(flush_number)
   session$onFlushed(
@@ -25,13 +43,11 @@ send_restore_probe <- function(session, flush_number) {
   )
 }
 
-#' Searches recursively from the root to find the
-#' directory for the bookmark id provided.
+#' Finds the folder for a bookmark id under the bookmarks root
 #'
 #' @param id The unique id for a bookmark.
-#' @param root The root directory to seach from. Can be used from
-#' the bookmark root level or the project root level. But with a large
-#' number of bookmarks a smaller search area will be better.
+#' @param root The bookmarks root folder. Must be the root itself: the glob
+#' depth matches the layout in get_analysis_bookmarks_dir().
 #'
 #' @return Gives the path to the requested bookmark directory, or `NULL`
 #' when the id is invalid or no single matching bookmark is found.
@@ -41,6 +57,7 @@ find_bookmark_dir <- function(id, root) {
     return(NULL)
   }
 
+  # One '*' per level of root/lab/project/<bookmark key>/<id>
   matches <- Sys.glob(file.path(root, '*', '*', '*', id))
 
   if (length(matches) == 1) matches[[1]] else NULL
@@ -62,20 +79,35 @@ bookmark_url <- function(client_data, id) {
   )
 }
 
+#' Builds the bookmark key for an analysis file
+#'
+#' The key is <parent folder>__<file name> and is the on-disk folder name under
+#' bookmarks_root/lab/project, so changing the format orphans existing
+#' bookmarks. Staged and released copies of an analysis share a key.
+#'
+#' @param path Full path to the analysis file.
+#'
+#' @return The key string.
+#'
 get_bookmark_key <- function(path) {
   paste0(basename(dirname(path)), '__', basename(path))
 }
 
-#' Builds the bookmark folder path for an assay
+#' Builds the analysis bookmark folder path, which holds an analysis's bookmarks
+#'
+#' Bookmarks are stored as bookmarks_root/lab/project/<bookmark key>/<id>.
+#' find_bookmark_dir() and the save.interface in bookmarkingServer depend on
+#' this layout; change them together.
 #'
 #' @param lab_project A string containing lab/project, such as current$proj
-#' @param analysis_path The analysis file name such as basename(current$path)
+#' @param analysis_path Full path to the analysis file, such as current$path.
+#' Not the basename: its parent folder is part of the bookmark key.
 #' @param bookmarks_root The bookmarks root folder
 #'
-#' @return bookmarks_root/lab/project/analysis, or NULL if lab_project isn't
-#' in lab/project form.
+#' @return bookmarks_root/lab/project/<bookmark key>, or NULL if lab_project
+#' isn't in lab/project form.
 #'
-get_bookmarks_path <- function(lab_project, analysis_path, bookmarks_root) {
+get_analysis_bookmarks_dir <- function(lab_project, analysis_path, bookmarks_root) {
   lab_project_split <- strsplit(
     lab_project,
     .Platform$file.sep,
@@ -118,7 +150,7 @@ read_bookmark_values <- function(dir) {
 
 #' Lists the saved bookmarks in a folder
 #'
-#' @param dir An assay's bookmark folder (bookmarks_root/lab/project/analysis).
+#' @param dir An analysis bookmark folder (bookmarks_root/lab/project/analysis).
 #'
 #' @return A data.table with the id (folder name) and metadata columns of each
 #' readable bookmark; zero rows, with the same columns, when there are none.
@@ -185,22 +217,27 @@ can_modify_bookmark <- function(created_by, username, is_admin) {
        identical(created_by, username))
 }
 
-#' Which root inputs are left out of a bookmark
+#' Which root inputs are left out of values$input
+#'
+#' Filters the module's own saved copy of the inputs, not Shiny's native
+#' bookmark (that excludes everything; see confirm_bookmark).
 #'
 #' @param input_names Names of the root inputs, with all.names = TRUE.
 #' @param own_prefix Namespace prefix of the bookmarking module, such as
 #' session$ns('').
 #'
-#' @return Logical vector, TRUE for inputs that must not be stored or restored.
+#' @return Logical vector, TRUE for inputs left out of values$input.
 #'
 is_excluded_bookmark_input <- function(input_names, own_prefix) {
-  # Restored explicitly by the module, or only meaningful to the current session
   exact <- c(
+    # Restored separately: genes need server-side choices, proj/analysis go
+    # through the dropdown chain, load_do would trigger a second load
     'gene.to.plot',
-    'bookmark_probe_response',
     'proj',
     'analysis',
     'load_do',
+    # Only meaningful to the current session
+    'bookmark_probe_response',
     'shinymanager_where'
   )
 
@@ -223,8 +260,9 @@ is_excluded_bookmark_input <- function(input_names, own_prefix) {
 #' Validates a label for a new bookmark
 #'
 #' @param label The proposed bookmark label.
-#' @param project The project containing the assay.
-#' @param analysis The assay analysis name.
+#' @param lab_project A string containing lab/project, such as current$proj.
+#' @param analysis_path Full path to the analysis file, such as current$path
+#' (not current$analysis, which is the display label).
 #' @param bookmarks_root The root bookmark storage directory.
 #' @param username username of whoe wants to modify a bookmark.
 #' @param is_admin boolean is the user an admin?
@@ -235,8 +273,8 @@ is_excluded_bookmark_input <- function(input_names, own_prefix) {
 #'
 validate_new_bookmark_label <- function(
   label,
-  project,
-  analysis,
+  lab_project,
+  analysis_path,
   bookmarks_root,
   username,
   is_admin,
@@ -253,13 +291,13 @@ validate_new_bookmark_label <- function(
     ))
   }
 
-  bookmarks_dir <- get_bookmarks_path(
-    project,
-    analysis,
+  analysis_bookmarks_dir <- get_analysis_bookmarks_dir(
+    lab_project,
+    analysis_path,
     bookmarks_root
   )
 
-  if (is.null(bookmarks_dir)) {
+  if (is.null(analysis_bookmarks_dir)) {
     return(list(
       valid = FALSE,
       label = label,
@@ -267,7 +305,7 @@ validate_new_bookmark_label <- function(
     ))
   }
 
-  existing_bookmark_dirs <- list.dirs(bookmarks_dir, recursive = FALSE)
+  existing_bookmark_dirs <- list.dirs(analysis_bookmarks_dir, recursive = FALSE)
   existing_bookmarks <- lapply(existing_bookmark_dirs,
                                function(d) read_bookmark_values(d)$metadata)
   names(existing_bookmarks) <- basename(existing_bookmark_dirs)
@@ -303,7 +341,7 @@ validate_new_bookmark_label <- function(
       message = paste0(
         'Overwriting bookmark "', label, '"'
       ),
-      overwrite_dir = file.path(bookmarks_dir, existing_id)
+      overwrite_dir = file.path(analysis_bookmarks_dir, existing_id)
     ))
 
   }

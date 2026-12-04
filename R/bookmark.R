@@ -1,3 +1,60 @@
+#' Bookmarking module
+#'
+#' UI & server for saving, listing, loading and deleting server-side bookmarks
+#'
+#' @param id Input id
+#' @param config reactive list with config settings; uses server$bookmarking
+#' @param settings reactive list returned by settingsServer; uses is_admin
+#' @param username reactive with the current username
+#' @param current reactiveValues for the loaded dataset: proj, analysis, path
+#' @param root_input the app's root input; saved inputs are read from here
+#' @param assay_list reactiveValues with 'l', the project -> analysis paths list
+#' @param selected_points reactiveValues with 'bc', the selected points
+#' @param gene_choices reactive vector with all genes present in object
+#' @param subset_list list returned by subsetServer (applied_filters,
+#'        saved_filters, restore)
+#'
+#' @returns
+#' UI returns the bookmark button or the bookmarks table.
+#' Server returns a list with 'load_data_trigger' (reactiveVal bumped to load
+#' a bookmark's dataset) and 'current_bookmark_label' (reactive).
+#'
+#' @examplesIf interactive()
+#' ui <- function(request) {
+#'   shiny::fluidPage(
+#'     bookmarkingButtonUI("bookmarking"),
+#'     bookmarkingDescUI("bookmarking")
+#'   )
+#' }
+#'
+#' server <- function(input, output, session) {
+#'   bookmarkingServer(
+#'     "bookmarking",
+#'     config = shiny::reactive({ get_config() }),
+#'     settings = shiny::reactive({ list(is_admin = FALSE) }),
+#'     username = shiny::reactive({ "user" }),
+#'     current = shiny::reactiveValues(proj = NULL, analysis = NULL, path = NULL),
+#'     root_input = input,
+#'     assay_list = shiny::reactiveValues(l = NULL),
+#'     selected_points = shiny::reactiveValues(bc = list()),
+#'     gene_choices = shiny::reactive({ character(0) }),
+#'     subset_list = list(
+#'       applied_filters = shiny::reactive({ list() }),
+#'       saved_filters = shiny::reactive({ list() }),
+#'       restore = function(active, saved) NULL
+#'     )
+#'   )
+#' }
+#'
+#' # Restoring from a URL also needs shinyOptions(load.interface = ...), see app.R
+#' shiny::shinyApp(ui, server, enableBookmarking = "server")
+#'
+#' @name bookmarkmod
+#' @rdname bookmarkmod
+#'
+NULL
+
+#' @rdname bookmarkmod
 bookmarkingServer <- function(
   id,
   config,
@@ -18,28 +75,14 @@ bookmarkingServer <- function(
     # Bumped after each save so the bookmark table refreshes
     bookmarks_tick <- reactiveVal(0)
 
-    # Holds bookmark data until access is verified
-    pending_restore <- reactiveVal(NULL)
-
-    # Is populated as an effect of the access check. Needed to set the project
-    # and analysis inputs before triggering the dataset load
-    restore_target_dataset <- reactiveVal(NULL)
-
-    # Stores information saved in bookmark
-    bookmark_data <- reactiveValues(
-      input = NULL,
-      points = NULL,
-      genes = NULL,
-      filters = NULL,
-      location = NULL
-    )
-
-    # Holds contextual values that are
-    # needed for bookmarking to know its state.config()$server$bookmarking$save_dir
-    ctx <- reactiveValues(
-      flush_number = NULL,
-      reapply_round = NULL
-    )
+    # State of the restore in progress; NULL when idle. Fields:
+    #   id, values     bookmark id and the list read from values.rds
+    #   target         list(proj, path); only set while waiting for the
+    #                  project/analysis dropdowns to switch datasets
+    #   flush_number,  only set once the probe rounds that re-apply the
+    #   reapply_round  saved inputs are running
+    # Neither target nor the counters set = waiting for assay_list (URL restore).
+    restore <- reactiveVal(NULL)
 
     # Is passed to the main app to act as a signal to load the data
     load_data_trigger <- reactiveVal(0)
@@ -59,16 +102,14 @@ bookmarkingServer <- function(
       if (same_dataset) bookmark else NULL
     })
 
-    # Starts the bookmarking save process, disabling the native machanism to save inputs
-    # for complete control over when and how the data is loaded back in.
     observeEvent(input$bookmark_do, {
-      showModal(bookmark_name_modal(session, current_bookmark()$label))
+      showModal(bookmark_label_modal(session, current_bookmark()$label))
     })
 
     observeEvent(input$confirm_bookmark, {
       req(current$proj, current$path)
 
-      label_validation <- validate_new_bookmark_label(input$bookmark_name,
+      label_validation <- validate_new_bookmark_label(input$bookmark_label,
                                         current$proj,
                                         current$path,
                                         config()$server$bookmarking$save_dir,
@@ -120,6 +161,10 @@ bookmarkingServer <- function(
       # Overwrites replace values.rds in place so the bookmark keeps its id and URL
       dir <- label_validation$overwrite_dir
       if (is.null(dir)) {
+        # Excludes every input so Shiny's native input.rds stays empty.
+        # Inputs are saved in values$input instead and re-applied by the probe
+        # rounds after the dataset loads; a native restore would race them.
+        # Not is_excluded_bookmark_input(): that filters values$input.
         setBookmarkExclude(
           names(all_input),
           session = root_session
@@ -171,10 +216,11 @@ bookmarkingServer <- function(
       session = root_session
     )
 
+    # Restore, URL entry: keeps the saved values until assay_list is available.
     # state$dir is the bookmark folder, named for its id
     onRestore(
       function(state) {
-        pending_restore(list(
+        restore(list(
           values = state$values,
           id = if (!is.null(state$dir)) basename(state$dir)
         ))
@@ -192,6 +238,9 @@ bookmarkingServer <- function(
       matched <- character(0)
       if (is.character(path) && is.character(proj) && proj %in% names(assay_list$l)) {
         candidates <- unname(assay_list$l[[proj]])
+        # Matches by key so a bookmark still finds its analysis after the path
+        # changes (e.g. promoted out of staging). The exact path breaks ties
+        # between staged and released copies, which share a key.
         matched <- candidates[
           get_bookmark_key(candidates) == get_bookmark_key(path)
         ]
@@ -204,6 +253,7 @@ bookmarkingServer <- function(
           'Could not load dataset for this bookmark. Make sure it still exists and you have access.',
           type = 'warning'
         )
+        restore(NULL)
         return()
       }
 
@@ -216,11 +266,7 @@ bookmarkingServer <- function(
       ))
 
       # Restore proceeds
-      bookmark_data$input <- values$input
-      bookmark_data$genes <- values$genes
-      bookmark_data$points <- values$points
-      bookmark_data$filters <- values$filters
-      bookmark_data$location <- values$location
+      restore(list(id = id, values = values))
 
       # Dropdowns already on this dataset (table load): updating them
       # wouldn't fire an input event, so start the load directly
@@ -228,34 +274,39 @@ bookmarkingServer <- function(
       if (identical(root_input$analysis, path)) {
         begin_restore_load(target)
       } else {
-        restore_target_dataset(target)
+        restore(list(id = id, values = values, target = target))
         updateSelectizeInput(root_session, 'proj', selected = proj)
       }
     }
 
+    # Restore, load: loads the dataset if needed, then starts the probe rounds
     begin_restore_load <- function(target) {
       # Skips reloading when the bookmarked dataset is already the loaded one
       if (!identical(current$proj, target$proj) || !identical(current$path, target$path)) {
         load_data_trigger(load_data_trigger() + 1)
       }
 
-      ctx$reapply_round <- 0
-      ctx$flush_number <- 0
-      send_restore_probe(root_session, ctx$flush_number)
+      r <- restore()
+      r$target <- NULL # dropdowns are in sync now (a no-op if never set)
+      r$flush_number <- 0
+      r$reapply_round <- 0
+      restore(r)
+      send_restore_probe(root_session, 0)
     }
 
     # Waits for assay_list to populate before restoring a bookmark from the URL
     observeEvent(assay_list$l, {
-      pending <- pending_restore()
-      req(!is.null(pending))
-      pending_restore(NULL)
-      start_bookmark_restore(pending$values, pending$id)
+      r <- restore()
+      # Still waiting if no target or probe counters are set yet
+      req(!is.null(r), is.null(r$target), is.null(r$flush_number))
+      start_bookmark_restore(r$values, r$id)
     })
 
+    # Restore, dropdowns: sets the project, then the analysis
     observeEvent(
       root_input$proj,
       {
-        target <- restore_target_dataset()
+        target <- restore()$target
         req(target, identical(root_input$proj, target$proj))
         updateSelectizeInput(root_session, 'analysis', selected = target$path)
       },
@@ -264,79 +315,87 @@ bookmarkingServer <- function(
     )
 
     observeEvent(root_input$analysis, {
-      target <- restore_target_dataset()
+      target <- restore()$target
       req(target, identical(root_input$analysis, target$path))
-      restore_target_dataset(NULL)
       begin_restore_load(target)
     })
 
-    # Waits for the browser to finish rendering its frame and triggers another
-    # round of reapplying inputs until the desired number of reapplies is met.
+    # Re-applies the saved inputs over several rounds, since nested options
+    # only appear after the inputs they depend on are set. Odd rounds apply
+    # nothing so that newly revealed UI can render before the next apply.
+    # input_reapplies (config) caps the rounds, so raise it for deeper nesting.
     observeEvent(root_input$bookmark_probe_response, {
-      req(!is.null(ctx$flush_number))
-      ctx$flush_number <- ctx$flush_number + 1
-      if (ctx$flush_number %% 2 == 0) {
-        apply_restored_input(bookmark_data$input, root_session)
-        ctx$reapply_round <- ctx$reapply_round + 1
+      r <- restore()
+      req(!is.null(r$flush_number))
+      flush_number <- r$flush_number + 1
+      reapply_round <- r$reapply_round
+      if (flush_number %% 2 == 0) {
+        apply_restored_input(r$values$input, root_session)
+        reapply_round <- reapply_round + 1
       }
-      if (ctx$reapply_round < config()$server$bookmarking$input_reapplies) {
-        send_restore_probe(root_session, ctx$flush_number)
+      if (reapply_round < config()$server$bookmarking$input_reapplies) {
+        r$flush_number <- flush_number
+        r$reapply_round <- reapply_round
+        restore(r)
+        send_restore_probe(root_session, flush_number)
       } else {
         # End step of bookmarking restore
         updateSelectizeInput(
           root_session,
           'gene.to.plot',
           choices = gene_choices(),
-          selected = bookmark_data$genes %||% character(0),
+          selected = r$values$genes %||% character(0),
           server = TRUE
         )
-        selected_points$bc <- bookmark_data$points %||% list()
+        selected_points$bc <- r$values$points %||% list()
         subset_list$restore(
-          bookmark_data$filters$active,
-          bookmark_data$filters$saved
+          r$values$filters$active,
+          r$values$filters$saved
         )
-        ctx$reapply_round <- NULL
-        ctx$flush_number <- NULL
+        restore(NULL)
       }
     })
 
+    # Saves new bookmarks under the loaded dataset's folder. Reset on each
+    # dataset load because the folder depends on current$path; shinyOptions()
+    # inside a session only affects that session.
     observeEvent(current$path, {
       req(current$proj)
-      current_bookmarks_dir <- get_bookmarks_path(
+      current_analysis_bookmarks_dir <- get_analysis_bookmarks_dir(
         current$proj,
         current$path,
         config()$server$bookmarking$save_dir
       )
       shinyOptions(
         save.interface = function(id, callback) {
-          dir <- file.path(current_bookmarks_dir, id)
+          dir <- file.path(current_analysis_bookmarks_dir, id)
           dir.create(dir, recursive = TRUE, showWarnings = FALSE)
           callback(dir)
         }
       )
     })
 
-    # Bookmark folder for the dataset picked in the dropdowns
-    bookmarks_dir <- reactive({
+    # Analysis bookmark folder for the dataset picked in the dropdowns
+    analysis_bookmarks_dir <- reactive({
       req(
         root_input$proj,
         root_input$analysis,
         root_input$analysis != 'choose one'
       )
-      req(get_bookmarks_path(root_input$proj, root_input$analysis, config()$server$bookmarking$save_dir))
+      req(get_analysis_bookmarks_dir(root_input$proj, root_input$analysis, config()$server$bookmarking$save_dir))
     })
 
     # One row per readable bookmark in the dropdown-selected dataset
     bookmarks_df <- reactive({
       bookmarks_tick()
-      list_bookmarks(bookmarks_dir())
+      list_bookmarks(analysis_bookmarks_dir())
     })
 
     # Same, for the loaded dataset. Shown in the save modal.
     current_bookmarks_df <- reactive({
       req(current$proj, current$path)
       bookmarks_tick()
-      list_bookmarks(req(get_bookmarks_path(
+      list_bookmarks(req(get_analysis_bookmarks_dir(
         current$proj,
         current$path,
         config()$server$bookmarking$save_dir
@@ -365,7 +424,7 @@ bookmarkingServer <- function(
       row <- input$save_bookmarks_desc_rows_selected
       df <- current_bookmarks_df()
       if (length(row) == 1 && row <= nrow(df)) {
-        updateTextInput(session, 'bookmark_name', value = df$label[row])
+        updateTextInput(session, 'bookmark_label', value = df$label[row])
       }
     })
 
@@ -381,7 +440,7 @@ bookmarkingServer <- function(
     selected_bookmark_dir <- reactive({
       id <- selected_bookmark()$id
       if (is.null(id)) return(NULL)
-      file.path(bookmarks_dir(), id)
+      file.path(analysis_bookmarks_dir(), id)
     })
 
     # Flags read by the conditionalPanels in bookmarkingDescUI. They must stay
@@ -408,7 +467,7 @@ bookmarkingServer <- function(
         return()
       }
       # Ignores clicks while a restore is already running
-      req(is.null(restore_target_dataset()), is.null(ctx$flush_number))
+      req(is.null(restore()$target), is.null(restore()$flush_number))
 
       updateQueryString(paste0('?_state_id_=', basename(dir)), mode = 'push')
       start_bookmark_restore(read_bookmark_values(dir), basename(dir))
@@ -480,11 +539,12 @@ bookmarkingServer <- function(
 
     list(
       load_data_trigger = load_data_trigger,
-      loaded_bookmark_label = reactive(current_bookmark()$label)
+      current_bookmark_label = reactive(current_bookmark()$label)
     )
   })
 }
 
+#' @rdname bookmarkmod
 bookmarkingDescUI <- function(id) {
   ns <- NS(id)
   conditionalPanel('output.has_bookmarks', ns = ns,
@@ -503,18 +563,19 @@ bookmarkingDescUI <- function(id) {
     )
   )
 }
+#' @rdname bookmarkmod
 bookmarkingButtonUI <- function(id) {
   ns <- NS(id)
   actionButton(ns('bookmark_do'), "Bookmark")
 }
 
-bookmark_name_modal <- function(session, loaded_bookmark = NULL) {
+bookmark_label_modal <- function(session, label = NULL) {
   modalDialog(
     title = 'Save current view',
     textInput(
-        session$ns('bookmark_name'),
+        session$ns('bookmark_label'),
         'Bookmark label',
-        value = loaded_bookmark,
+        value = label,
         placeholder = 'Enter a descriptive label',
         width = '100%'
     ),
