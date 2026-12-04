@@ -185,6 +185,38 @@ can_modify_bookmark <- function(created_by, username, is_admin) {
        identical(created_by, username))
 }
 
+#' Which root inputs are left out of a bookmark
+#'
+#' @param input_names Names of the root inputs, with all.names = TRUE.
+#' @param own_prefix Namespace prefix of the bookmarking module, such as
+#' session$ns('').
+#'
+#' @return Logical vector, TRUE for inputs that must not be stored or restored.
+#'
+is_excluded_bookmark_input <- function(input_names, own_prefix) {
+  # Restored explicitly by the module, or only meaningful to the current session
+  exact <- c(
+    'gene.to.plot',
+    'bookmark_probe_response',
+    'proj',
+    'analysis',
+    'load_do',
+    'shinymanager_where'
+  )
+
+  # Whole modules. 'settings-' is the id of the admin settings module in
+  # app.R; keep the two in sync.
+  prefixes <- c(own_prefix, 'settings-')
+
+  by_prefix <- Reduce(
+    `|`,
+    lapply(prefixes, function(p) startsWith(input_names, p)),
+    FALSE
+  )
+
+  input_names %in% exact | by_prefix
+}
+
 
 ##### Labels #####
 

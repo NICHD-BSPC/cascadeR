@@ -92,21 +92,9 @@ bookmarkingServer <- function(
 
       removeModal()
 
-      exclusion_list <- c(
-        'gene.to.plot',
-        'bookmark_probe_response',
-        'proj',
-        'analysis',
-        'load_do'
-      )
       all_input <- reactiveValuesToList(root_input, all.names = TRUE)
-      bookmark_input <- startsWith(names(all_input), session$ns(''))
       cleaned_input <- all_input[
-        !names(all_input) %in%
-          c(
-            exclusion_list,
-            names(all_input)[bookmark_input]
-          )
+        !is_excluded_bookmark_input(names(all_input), session$ns(''))
       ]
 
       values <- list(
