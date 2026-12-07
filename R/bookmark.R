@@ -70,6 +70,9 @@ bookmarkingServer <- function(
   moduleServer(id, function(input, output, session) {
     root_session <- session$rootScope()
 
+    ########## Set up reactiveVal tracking vars ############
+
+    # Holds the
     pending_save <- reactiveVal(NULL)
 
     # Bumped after each save so the bookmark table refreshes
@@ -101,6 +104,9 @@ bookmarkingServer <- function(
 
       if (same_dataset) bookmark else NULL
     })
+
+
+    ####### SAVE #######
 
     observeEvent(input$bookmark_do, {
       showModal(bookmark_label_modal(session, current_bookmark()$label))
@@ -154,7 +160,7 @@ bookmarkingServer <- function(
         metadata = list(
           label = label_validation$label,
           modified_at = format(Sys.time(), "%y-%m-%d, %H:%M"),
-          created_by = username() %||% 'Unknown'
+          created_by = username()
         )
       )
 
@@ -163,8 +169,7 @@ bookmarkingServer <- function(
       if (is.null(dir)) {
         # Excludes every input so Shiny's native input.rds stays empty.
         # Inputs are saved in values$input instead and re-applied by the probe
-        # rounds after the dataset loads; a native restore would race them.
-        # Not is_excluded_bookmark_input(): that filters values$input.
+        # rounds after the dataset loads
         setBookmarkExclude(
           names(all_input),
           session = root_session
@@ -173,7 +178,7 @@ bookmarkingServer <- function(
         root_session$doBookmark()
       } else {
         existing <- read_bookmark_values(dir)
-        values$metadata$created_by <- existing$metadata$created_by %||% 'Unknown'
+        values$metadata$created_by <- existing$metadata$created_by
         if (is.null(existing) || !write_bookmark_values(dir, values)) {
           showNotification('Could not overwrite the bookmark.', type = 'error')
           return()
@@ -216,6 +221,24 @@ bookmarkingServer <- function(
       session = root_session
     )
 
+    ######## RESTORE #########
+
+    observeEvent(input$bookmark_load, {
+      dir <- selected_bookmark_dir()
+      if (is.null(dir)) {
+        showNotification(
+          'No bookmark selected',
+          type = 'warning'
+        )
+        return()
+      }
+      # Ignores clicks while a restore is already running
+      req(is.null(restore()$target), is.null(restore()$flush_number))
+
+      updateQueryString(paste0('?_state_id_=', basename(dir)), mode = 'push')
+      start_bookmark_restore(read_bookmark_values(dir), basename(dir))
+    })
+
     # Restore, URL entry: keeps the saved values until assay_list is available.
     # state$dir is the bookmark folder, named for its id
     onRestore(
@@ -227,6 +250,14 @@ bookmarkingServer <- function(
       },
       session = root_session
     )
+
+    # Waits for assay_list to populate before restoring a bookmark from the URL
+    observeEvent(assay_list$l, {
+      r <- restore()
+      # Still waiting if no target or probe counters are set yet
+      req(!is.null(r), is.null(r$target), is.null(r$flush_number))
+      start_bookmark_restore(r$values, r$id)
+    })
 
     # Single entry point for restores from a URL or the bookmarks table. Checks
     # what the user is trying to load against assay_list and kicks off the restore chain
@@ -244,7 +275,6 @@ bookmarkingServer <- function(
         matched <- candidates[
           get_bookmark_key(candidates) == get_bookmark_key(path)
         ]
-
         if (path %in% matched) matched <- path
       }
 
@@ -272,7 +302,7 @@ bookmarkingServer <- function(
       # wouldn't fire an input event, so start the load directly
       target <- list(proj = proj, path = path)
       if (identical(root_input$analysis, path)) {
-        begin_restore_load(target)
+        begin_restore_loop(target)
       } else {
         restore(list(id = id, values = values, target = target))
         updateSelectizeInput(root_session, 'proj', selected = proj)
@@ -280,7 +310,7 @@ bookmarkingServer <- function(
     }
 
     # Restore, load: loads the dataset if needed, then starts the probe rounds
-    begin_restore_load <- function(target) {
+    begin_restore_loop <- function(target) {
       # Skips reloading when the bookmarked dataset is already the loaded one
       if (!identical(current$proj, target$proj) || !identical(current$path, target$path)) {
         load_data_trigger(load_data_trigger() + 1)
@@ -294,15 +324,7 @@ bookmarkingServer <- function(
       send_restore_probe(root_session, 0)
     }
 
-    # Waits for assay_list to populate before restoring a bookmark from the URL
-    observeEvent(assay_list$l, {
-      r <- restore()
-      # Still waiting if no target or probe counters are set yet
-      req(!is.null(r), is.null(r$target), is.null(r$flush_number))
-      start_bookmark_restore(r$values, r$id)
-    })
-
-    # Restore, dropdowns: sets the project, then the analysis
+    # Restore, sets the analysis
     observeEvent(
       root_input$proj,
       {
@@ -317,7 +339,7 @@ bookmarkingServer <- function(
     observeEvent(root_input$analysis, {
       target <- restore()$target
       req(target, identical(root_input$analysis, target$path))
-      begin_restore_load(target)
+      begin_restore_loop(target)
     })
 
     # Re-applies the saved inputs over several rounds, since nested options
@@ -348,6 +370,7 @@ bookmarkingServer <- function(
           server = TRUE
         )
         selected_points$bc <- r$values$points %||% list()
+        # Triggers the final plot refresh as a side effect
         subset_list$restore(
           r$values$filters$active,
           r$values$filters$saved
@@ -456,22 +479,6 @@ bookmarkingServer <- function(
         can_modify_bookmark(bookmark$created_by, username(), settings()$is_admin)
     })
     outputOptions(output, 'can_modify_selected', suspendWhenHidden = FALSE)
-
-    observeEvent(input$bookmark_load, {
-      dir <- selected_bookmark_dir()
-      if (is.null(dir)) {
-        showNotification(
-          'No bookmark selected! Click a bookmark in the table, then click "Load".',
-          type = 'warning'
-        )
-        return()
-      }
-      # Ignores clicks while a restore is already running
-      req(is.null(restore()$target), is.null(restore()$flush_number))
-
-      updateQueryString(paste0('?_state_id_=', basename(dir)), mode = 'push')
-      start_bookmark_restore(read_bookmark_values(dir), basename(dir))
-    })
 
     observeEvent(input$bookmark_show_url, {
       dir <- selected_bookmark_dir()
