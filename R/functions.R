@@ -860,36 +860,6 @@ BlendMap2 <- function(color.matrix, dimnames=NULL){
   p
 }
 
-#' Generalized version of Seurat:::BlendExpression
-#'
-#' Seurat:::BlendExpression for arbitrary number of bins
-#' n = 1, means 10 bins
-#' n = 2, means 100 bins
-#' ...
-#'
-#' NOTE: not used
-#'
-#' @param data 2-column matrix with gene expression to be blended
-#' @param n integer, defines number of bins = 10^n (default=1)
-#'
-#' @return data.frame with blended expression
-#'
-BlendExpression2 <- function (data, n=1){
-    if (ncol(x = data) != 2) {
-        stop("'BlendExpression' only blends two features")
-    }
-    features <- colnames(x = data)
-    data <- as.data.frame(x = apply(X = data, MARGIN = 2, FUN = function(x) {
-        return(round(x = (10^n - 1) * (x - min(x))/(max(x) - min(x))))
-    }))
-    data[, 3] <- data[, 1] + data[, 2] * (10^n)
-    colnames(x = data) <- c(features, paste(features, collapse = "_"))
-    for (i in seq_len(ncol(x = data))) {
-        data[, i] <- factor(x = data[, i])
-    }
-    return(data)
-}
-
 #' Function to generate coexpression plot legend
 #'
 #' This interactive legend is shown in the sidebar to help
@@ -1408,75 +1378,6 @@ violin2 <- function(df, xcol, ycol,
 
   p
 
-}
-
-#' Interactive violin plot
-#'
-#' Violin plot implemented in plotly.
-#' This works fine, but is a bit slower/takes the same
-#' time as the ggplot version. But the main issue is that
-#' combining multiple plots using subplot() results in very
-#' skinny violins.
-#' - This might be a good option for single gene plots.
-#'
-#' NOTE: not used
-#'
-#' @param df data.frame with expression data
-#' @param xcol x-axis grouping column
-#' @param ycol values to show on y-axis
-#' @param color column to split violins by
-#' @param colors vector of colors to use (not used)
-#' @param showlegend boolean, should legend be shown? Default: FALSE
-#'
-#' @return plotly handle
-violin_ly <- function(df, xcol, ycol,
-                      color,
-                      colors,
-                      showlegend=FALSE){
-
-  for(col in c(xcol, color)){
-    # drop missing levels
-    if(is.factor(df[, col])){
-      curr_lvls <- levels(df[, col])
-      df[, col] <- factor(df[, col],
-                          levels=intersect(curr_lvls,
-                                           unique(df[, col])))
-    }
-  }
-
-  if(is.null(color)) color <- xcol
-
-  p <- df %>%
-    plot_ly(x=as.formula(paste('~', xcol)),
-            y=as.formula(paste('~', ycol)),
-            color=as.formula(paste('~', color)),
-            type='violin',
-            spanmode='hard',
-            points='all',
-            pointpos=0,
-            legendgroup=as.formula(paste('~', color)),
-            scalegroup=as.formula(paste('~', color)),
-            showlegend=showlegend,
-            scalemode='width',
-            spanmode='hard',
-            offsetgroup=as.formula(paste('~', color)),
-            alignmentgroup=as.formula(paste('~', xcol)),
-            colors=colors,
-            jitter=0.4,
-            alpha=1,
-            marker=list(color='black', size=1),
-            line=list(size=0.1))
-
-  p <- p %>%
-    layout(
-      yaxis = list(
-        zeroline = FALSE
-      ),
-      violinmode = 'group',
-      violingroupgap = 0
-    )
-
-  p
 }
 
 #' Dotplot
