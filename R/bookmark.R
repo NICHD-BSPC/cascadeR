@@ -597,7 +597,13 @@ bookmarkingDescUI <- function(id) {
 #' @rdname bookmarkmod
 bookmarkingButtonUI <- function(id) {
   ns <- NS(id)
-  actionButton(ns('bookmark_do'), "Bookmark")
+  actionButton(
+    ns('bookmark_do'),
+    label = "Bookmark",
+    class = 'btn-primary',
+    style = 'margin-top: 20px;',
+    icon = icon('bookmark')
+  )
 }
 
 bookmark_label_modal <- function(session, label = NULL) {
