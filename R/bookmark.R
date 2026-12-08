@@ -72,7 +72,7 @@ bookmarkingServer <- function(
 
     ########## Set up reactiveVal tracking vars ############
 
-    # Holds the
+    # Holds the information needed for a bookmark on the save side
     pending_save <- reactiveVal(NULL)
 
     # Bumped after each save so the bookmark table refreshes
@@ -398,6 +398,9 @@ bookmarkingServer <- function(
       )
     })
 
+
+    ######### DESCRIPTION TABLE ##########
+
     # Analysis bookmark folder for the dataset picked in the dropdowns
     analysis_bookmarks_dir <- reactive({
       req(
@@ -551,6 +554,26 @@ bookmarkingServer <- function(
   })
 }
 
+# Table of saved bookmarks, hiding id. Preselects the row for selected_id and
+# opens on the page holding it.
+bookmarks_datatable <- function(df, selected_id, caption) {
+  selected <- which(df$id %in% selected_id)
+
+  datatable(
+    df[, setdiff(names(df), 'id'), with = FALSE],
+    selection = list(mode = 'single', selected = selected),
+    caption = tags$caption(
+      style = 'font-weight: bold; font-size: 15px;',
+      caption
+    ),
+    options = list(
+      dom = 'tp',
+      displayStart = if (length(selected)) (selected - 1) %/% 10 * 10 else 0
+    )
+  )
+}
+
+
 #' @rdname bookmarkmod
 bookmarkingDescUI <- function(id) {
   ns <- NS(id)
@@ -570,6 +593,7 @@ bookmarkingDescUI <- function(id) {
     )
   )
 }
+
 #' @rdname bookmarkmod
 bookmarkingButtonUI <- function(id) {
   ns <- NS(id)
@@ -610,25 +634,6 @@ bookmark_label_modal <- function(session, label = NULL) {
     ),
     easyClose = TRUE,
     size = 'l'
-  )
-}
-
-# Table of saved bookmarks, hiding id. Preselects the row for selected_id and
-# opens on the page holding it.
-bookmarks_datatable <- function(df, selected_id, caption) {
-  selected <- which(df$id %in% selected_id)
-
-  datatable(
-    df[, setdiff(names(df), 'id'), with = FALSE],
-    selection = list(mode = 'single', selected = selected),
-    caption = tags$caption(
-      style = 'font-weight: bold; font-size: 15px;',
-      caption
-    ),
-    options = list(
-      dom = 'tp',
-      displayStart = if (length(selected)) (selected - 1) %/% 10 * 10 else 0
-    )
   )
 }
 
