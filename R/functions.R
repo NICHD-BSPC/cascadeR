@@ -9,24 +9,22 @@
 #'
 #' @return Invisibly returns NULL; called for the side effect of writing the access yaml file.
 #'
-#' @examplesIf interactive()
-#' local({
-#'   access_dir <- tempfile("cascade-access-")
-#'   dir.create(access_dir)
+#' @examples
+#' access_dir <- tempfile("cascade-access-")
+#' dir.create(access_dir)
 #'
-#'   old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
-#'   Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
-#'   on.exit({
-#'     if (is.na(old)) {
-#'       Sys.unsetenv("CASCADE_ACCESS_YAML")
-#'     } else {
-#'       Sys.setenv(CASCADE_ACCESS_YAML = old)
-#'     }
-#'     unlink(access_dir, recursive = TRUE)
-#'   })
-#'
-#'   create_access_yaml("user1", "lab1", "/data/lab1")
+#' old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
+#' Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
+#' on.exit({
+#'   if (is.na(old)) {
+#'     Sys.unsetenv("CASCADE_ACCESS_YAML")
+#'   } else {
+#'     Sys.setenv(CASCADE_ACCESS_YAML = old)
+#'   }
+#'   unlink(access_dir, recursive = TRUE)
 #' })
+#'
+#' create_access_yaml("user1", "lab1", "/data/lab1")
 #'
 #' @export
 create_access_yaml <- function(user, user_group, data_area){
@@ -47,25 +45,23 @@ create_access_yaml <- function(user, user_group, data_area){
 #'
 #' @return list with user group and data area settings
 #'
-#' @examplesIf interactive()
-#' local({
-#'   access_dir <- tempfile("cascade-access-")
-#'   dir.create(access_dir)
+#' @examples
+#' access_dir <- tempfile("cascade-access-")
+#' dir.create(access_dir)
 #'
-#'   old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
-#'   Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
-#'   on.exit({
-#'     if (is.na(old)) {
-#'       Sys.unsetenv("CASCADE_ACCESS_YAML")
-#'     } else {
-#'       Sys.setenv(CASCADE_ACCESS_YAML = old)
-#'     }
-#'     unlink(access_dir, recursive = TRUE)
-#'   })
-#'
-#'   create_access_yaml("user1", "lab1", "/data/lab1")
-#'   read_access_yaml()
+#' old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
+#' Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
+#' on.exit({
+#'   if (is.na(old)) {
+#'     Sys.unsetenv("CASCADE_ACCESS_YAML")
+#'   } else {
+#'     Sys.setenv(CASCADE_ACCESS_YAML = old)
+#'   }
+#'   unlink(access_dir, recursive = TRUE)
 #' })
+#'
+#' create_access_yaml("user1", "lab1", "/data/lab1")
+#' read_access_yaml()
 #'
 #' @export
 read_access_yaml <- function(){
@@ -92,28 +88,26 @@ read_access_yaml <- function(){
 #'
 #' @return Invisibly returns NULL; called for the side effect of writing the access yaml file.
 #'
-#' @examplesIf interactive()
-#' local({
-#'   access_dir <- tempfile("cascade-access-")
-#'   dir.create(access_dir)
+#' @examples
+#' access_dir <- tempfile("cascade-access-")
+#' dir.create(access_dir)
 #'
-#'   old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
-#'   Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
-#'   on.exit({
-#'     if (is.na(old)) {
-#'       Sys.unsetenv("CASCADE_ACCESS_YAML")
-#'     } else {
-#'       Sys.setenv(CASCADE_ACCESS_YAML = old)
-#'     }
-#'     unlink(access_dir, recursive = TRUE)
-#'   })
-#'
-#'   save_access_yaml(list(
-#'     user_group = list(user1 = "lab1", user2 = "lab2"),
-#'     data_area = list(lab1 = "/data/lab1", lab2 = "/data/lab2")
-#'   ))
-#'   read_access_yaml()
+#' old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
+#' Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
+#' on.exit({
+#'   if (is.na(old)) {
+#'     Sys.unsetenv("CASCADE_ACCESS_YAML")
+#'   } else {
+#'     Sys.setenv(CASCADE_ACCESS_YAML = old)
+#'   }
+#'   unlink(access_dir, recursive = TRUE)
 #' })
+#'
+#' save_access_yaml(list(
+#'   user_group = list(user1 = "lab1", user2 = "lab2"),
+#'   data_area = list(lab1 = "/data/lab1", lab2 = "/data/lab2")
+#' ))
+#' read_access_yaml()
 #'
 #' @export
 save_access_yaml <- function(lst){
@@ -249,7 +243,7 @@ sanitize_colnames <- function(cnames,
 #'
 #' @return plotly handle
 #'
-#' @examplesIf interactive()
+#' @examples
 #' df <- data.frame(
 #'   UMAP_1 = c(-1, 0, 1, 2),
 #'   UMAP_2 = c(0, 1, 0, -1),
@@ -595,7 +589,7 @@ umap_ly <- function(df, xcol, ycol,
 #'
 #' @return list with plot data and plotly handle
 #'
-#' @examplesIf interactive()
+#' @examples
 #' df <- data.frame(
 #'   UMAP_1 = c(-1, 0, 1, 2),
 #'   UMAP_2 = c(0, 1, 0, -1),

@@ -26,8 +26,7 @@ identities, and a two-dimensional UMAP reduction. It is intended for
 documentation examples and lightweight module demos.
 }
 \examples{
-\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 obj <- make_example_seurat_object()
 obj
-\dontshow{\}) # examplesIf}
+
 }
