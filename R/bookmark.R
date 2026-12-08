@@ -432,7 +432,7 @@ bookmarkingServer <- function(
       bookmarks_datatable(
         bookmarks_df(),
         current_bookmark()$id,
-        'Existing bookmarks for analysis'
+        NULL
       )
     })
 
@@ -547,11 +547,14 @@ bookmarkingServer <- function(
       showNotification('Bookmark deleted.')
     })
 
+    helpButtonServer('bookmarking_help', size='l')
+
     list(
       load_data_trigger = load_data_trigger,
       current_bookmark_label = reactive(current_bookmark()$label)
     )
   })
+
 }
 
 # Table of saved bookmarks, hiding id. Preselects the row for selected_id and
@@ -578,6 +581,18 @@ bookmarks_datatable <- function(df, selected_id, caption) {
 bookmarkingDescUI <- function(id) {
   ns <- NS(id)
   conditionalPanel('output.has_bookmarks', ns = ns,
+    hr(),
+    fluidRow(
+      column(11,
+        span(
+          "Bookmarks for selected analysis",
+          style = "display: block; font-weight: bold; color: #AEA79F; font-size: 15px;"
+        )
+      ), # column
+      column(1,
+        helpButtonUI(ns('bookmarking_help'))
+      ) # column
+    ), # fluidRow
     DTOutput(ns('bookmark_desc')),
     br(),
     fluidRow(style = 'margin-bottom: 10px',
