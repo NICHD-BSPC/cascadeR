@@ -56,7 +56,6 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
   )
 
   ui <- function(request) {
-    addResourcePath('cascade', system.file('extdata', 'www', package = 'cascadeR'))
     fluidPage(
       useShinyjs(),
       introjsUI(),
@@ -67,7 +66,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
         tags$style(
           HTML(cfg$style$global)
         ),  # tags$style
-        tags$script(src = 'cascade/bookmarking.js')
+        includeScript(system.file("js/bookmarking.js", package = "cascadeR"))
       ), # tags$head
 
       titlePanel(
