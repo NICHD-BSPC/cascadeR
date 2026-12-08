@@ -210,3 +210,6 @@ server:
     spatial_coexplt:
       base_ht: 700
 
+  bookmarking:
+    input_reapplies: 3
+    save_dir: ./cascade_bookmarks

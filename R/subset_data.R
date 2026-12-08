@@ -201,6 +201,11 @@ subsetServer <- function(id, obj, args, metadata_args, gene_choices, selected_po
       data_loaded <- reactiveValues(flag=0)
       filter_delete <- reactiveVal(0)
 
+      # Used by bookmarking to snapshot filter state after they are applied
+      applied_filters <- reactiveVal(NULL)
+      # Used by bookmarking at the end of a restore trigger filtering and a plot refresh
+      restore_apply <- reactiveVal(0)
+
       reset_data <- function(){
 
         # reset reactive values
@@ -520,22 +525,26 @@ subsetServer <- function(id, obj, args, metadata_args, gene_choices, selected_po
         )
       })
 
+      current_filter_set <- function() {
+        m <- intersect(names(filter_levels$metadata$current),
+                       filter_list$order)
+        mn <- intersect(names(filter_levels$metadata$dist$current),
+                       filter_list$order)
+        g <- intersect(names(filter_levels$gene$current),
+                       filter_list$order)
+        s <- intersect(names(filter_levels$selection),
+                       filter_list$order)
+        list(metadata=c(filter_levels$metadata$current[ m ],
+                              filter_levels$metadata$dist$current[ mn ]),
+                   gene=filter_levels$gene$current[ g ],
+                   selection=filter_levels$selection[ s ],
+                   order=filter_list$order)
+      }
+
       observeEvent(input$save_filter_do, {
         fname <- input$save_filter_name
         if(!fname %in% names(saved_filters$all)){
-          m <- intersect(names(filter_levels$metadata$current),
-                         filter_list$order)
-          mn <- intersect(names(filter_levels$metadata$dist$current),
-                         filter_list$order)
-          g <- intersect(names(filter_levels$gene$current),
-                         filter_list$order)
-          s <- intersect(names(filter_levels$selection),
-                         filter_list$order)
-          fl <- list(metadata=c(filter_levels$metadata$current[ m ],
-                                filter_levels$metadata$dist$current[ mn ]),
-                     gene=filter_levels$gene$current[ g ],
-                     selection=filter_levels$selection[ s ],
-                     order=filter_list$order)
+          fl <- current_filter_set()
           saved_filters$all[[ fname ]] <- fl
 
           removeModal()
@@ -545,6 +554,10 @@ subsetServer <- function(id, obj, args, metadata_args, gene_choices, selected_po
             type='error'
           )
         }
+      })
+
+      observeEvent(apply_filters(), {
+        applied_filters(current_filter_set())
       })
 
       ####################### Load filter ########################
@@ -615,10 +628,7 @@ subsetServer <- function(id, obj, args, metadata_args, gene_choices, selected_po
 
       })
 
-      # function to load filter
-      load_filter <- function(fname){
-        # TODO: add check for current filters
-        fl <- saved_filters$all[[ fname ]]
+      load_filter_set <- function(fl) {
         filter_list$metadata <- list()
         filter_list$gene <- list()
         filter_list$selection <- list()
@@ -698,7 +708,12 @@ subsetServer <- function(id, obj, args, metadata_args, gene_choices, selected_po
         filter_list$gene <- fg
         filter_list$selection <- fs
         filter_list$order <- fl$order
-
+      }
+      # function to load filter
+      load_filter <- function(fname){
+        # TODO: add check for current filters
+        fl <- saved_filters$all[[ fname ]]
+        load_filter_set(fl)
       }
 
       #################### Metadata filters ####################
@@ -965,7 +980,8 @@ subsetServer <- function(id, obj, args, metadata_args, gene_choices, selected_po
                                        all_genes$choices,
                                        input$reset_filter_levels,
                                        input$apply_filter,
-                                       filter_delete()), {
+                                       filter_delete(),
+                                       restore_apply()), {
 
         validate(
           need(!is.null(app_object()$rds), 'Waiting for selection')
@@ -1329,11 +1345,31 @@ subsetServer <- function(id, obj, args, metadata_args, gene_choices, selected_po
 
       }) # observeEvent
 
+      # Replaces all filter state, since a restore into an already loaded
+      # dataset doesn't go through reset_data()
+      restore_filters <- function(active = NULL, saved = NULL) {
+        saved_filters$all <- saved %||% list()
+
+        filter_levels$metadata$current <- filter_levels$metadata$full
+        filter_levels$metadata$dist$current <- lapply(filter_levels$metadata$dist$full,
+                                                 function(x) get_limits(x$mids))
+        filter_levels$gene$current <- filter_levels$gene$full
+        filter_levels$selection <- list()
+        load_filter_set(active %||% list())
+
+        restore_apply(restore_apply() + 1)
+      }
+
       ######################### help #########################
 
       helpButtonServer('subset_help', size='l')
 
-      return(reactive(apply_filters()))
+      return(list(
+        filtered = reactive(apply_filters()),
+        applied_filters = reactive(applied_filters()),
+        saved_filters = reactive(saved_filters$all),
+        restore = restore_filters
+        ))
     } # function
   ) # moduleServer
 } # subsetServer
