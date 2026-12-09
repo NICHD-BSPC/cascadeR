@@ -28,5 +28,5 @@ phylogenetic tree
 }
 \description{
 This is a stripped down version of Seurat::BuildClusterTree for
-anndata objects. It takes the same arguments as the Seurat function.
+anndata objects.
 }

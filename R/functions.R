@@ -1667,7 +1667,7 @@ get_var_genes <- function(obj, obj_type, assay_name){
 #' Build cluster tree for anndata objects
 #'
 #' This is a stripped down version of Seurat::BuildClusterTree for
-#' anndata objects. It takes the same arguments as the Seurat function.
+#' anndata objects.
 #'
 #' @param object anndata object
 #' @param features genes to use for building cluster tree
