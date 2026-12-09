@@ -547,6 +547,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     # reactive values to save app object
     app_object <- reactiveValues(rds=NULL,
+                                 anndata_proc=NULL,
                                  obj_type=NULL,
                                  metadata=NULL,
                                  metadata_levels=list(all=NULL, filtered=NULL),
@@ -559,6 +560,11 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                                  demarkers=NULL,
                                  cluster_colors=NULL,
                                  grouping_vars=NULL)
+
+    session$onSessionEnded(function(){
+      proc <- shiny::isolate(app_object$anndata_proc)
+      if(!is.null(proc)) basilisk::basiliskStop(proc)
+    })
 
     # save selected points
     selected_points <- reactiveValues(bc=list())
@@ -579,6 +585,21 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     all_genes <- reactiveValues(choices=NULL)
 
     reset_data <- function(){
+      proc <- app_object$anndata_proc
+      if(!is.null(proc)){
+        basilisk::basiliskRun(
+          proc,
+          evalq(function(store){
+            if(!is.null(store$adata)){
+              store$adata$file$close()
+              store$adata <- NULL
+            }
+            invisible(NULL)
+          }, envir=baseenv()),
+          persist=TRUE
+        )
+      }
+
       # reset data
       app_object$rds <- NULL
       app_object$obj_type <- NULL
@@ -1067,19 +1088,87 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                           selected=selected)
 
       } else if(app_object$obj_type == 'anndata'){
-        obj <- read_h5ad(input$analysis, backed='r')
+        # if no open basilisk process, spin up new one
+        if(is.null(app_object$anndata_proc)){
+          setup_notice <- NULL
+          if(!basilisk::useSystemDir()){
+            # Mirror basilisk's cache path for the notice. Startup handles locking.
+            env_path <- file.path(basilisk::getExternalDir(), 'cascadeR',
+                                  utils::packageVersion('cascadeR'), 'cascade_env')
 
-        if(!inherits(obj, 'AnnDataR6')){
+            # show notification for first time env build
+            if(!dir.exists(env_path)){
+              setup_notice <- showNotification(
+                'Preparing the Python environment. First-time setup can take a few minutes.',
+                duration=NULL, closeButton=FALSE, type='message', session=session
+              )
+            }
+          }
+
+          # start basilisk environment
+          app_object$anndata_proc <- tryCatch(
+            basilisk::basiliskStart(cascade_env, shared=FALSE, fork=FALSE),
+            finally={
+              if(!is.null(setup_notice)) removeNotification(setup_notice, session=session)
+            }
+          )
+        }
+
+        # NOTE: this is how to read the h5ad file with anndataR
+        #obj <- anndataR::read_h5ad(input$analysis, as='HDF5AnnData', backed=TRUE)
+
+        # now read the backed object
+        obj <- tryCatch(
+          basilisk::basiliskRun(
+            app_object$anndata_proc,
+            evalq(function(store, path){
+              adata <- anndata::read_h5ad(path, backed='r')
+              on.exit(try(adata$file$close(), silent=TRUE))
+
+              # this is the stuff to keep handy in the app object
+              metadata <- list(obs=adata$obs, var=adata$var,
+                               obsm=adata$obsm, isbacked=adata$isbacked)
+              if(!isTRUE(metadata$isbacked) || !is.data.frame(metadata$obs) ||
+                 !is.data.frame(metadata$var) || !is.list(metadata$obsm)){
+                stop('Could not read backed AnnData metadata from the file')
+              }
+
+              # Check the backed matrix dimensions without reading its values.
+              if(!isTRUE(adata$file$`__contains__`('X'))){
+                stop('The H5AD file does not contain an X expression matrix')
+              }
+              x <- reticulate::py_get_attr(adata, 'X')
+              x_shape <- as.numeric(x$shape)
+              if(!identical(x_shape, as.numeric(c(nrow(metadata$obs), nrow(metadata$var))))){
+                stop('The X matrix dimensions do not match the cell and gene metadata')
+              }
+
+              # this is the open file handle
+              store$adata <- adata
+
+              # cancel cleanup since everything worked
+              on.exit(NULL)
+
+              # return the metadata list
+              metadata
+            }, envir=baseenv()),
+            path=input$analysis,
+            persist=TRUE
+          ),
+          error=identity
+        )
+
+        if(inherits(obj, 'error')){
+          app_object$obj_type <- NULL
+          stop_flow(TRUE)
           showModal(
             modalDialog(
-              'This does not appear to be an anndata object. Please choose different analysis',
+              title='Could not load the H5AD file',
+              tags$p(conditionMessage(obj)),
               easyClose=TRUE
             )
           )
-
-          validate(
-            need(inherits(obj, 'AnnDataR6'), 'Not an anndata object')
-          )
+          return(invisible(NULL))
         }
 
         mdata <- obj$obs

@@ -262,6 +262,7 @@ markerPlotServer <- function(id, obj, filtered, genes_to_plot,
       app_object <- reactive({
         list(
           rds=obj$rds,
+          anndata_proc=obj$anndata_proc,
           obj_type=obj$obj_type,
           metadata=obj$metadata,
           metadata_levels=obj$metadata_levels$filtered,
@@ -736,20 +737,32 @@ get_marker_plot_data <- function(g, app_object, filtered, args,
       dimred <- app_object()$rds@reductions[[ args()$dimred ]]@cell.embeddings[didx, ]
     }
   } else if(obj_type == 'anndata'){
-    # here we use a 2-step slice approach to help handle
-    # large datasets
-    #
-    # first we slice to get a 'view', then
-    # we access X and glue together by column
-    gidx <- which(rownames(app_object()$rds$var) %in% g)
+    # gene indices
+    gidx <- match(g, rownames(app_object()$rds$var))
+    validate(
+      need(!anyNA(gidx),
+           paste0('Input genes (', paste(g[is.na(gidx)], collapse=', '),
+                  ') not found in the AnnData object'))
+    )
 
-    # slice, then get X slot
-    X_list <- lapply(gidx, function(x)
-                      app_object()$rds[which(idx), x]$X
-                    )
+    # basilisk python process
+    proc <- app_object()$anndata_proc
 
-    # glue together and convert to matrix
-    gdat <- as.matrix(do.call('cbind', X_list))
+    # get expression data
+    gdat <- basilisk::basiliskRun(
+      proc,
+      evalq(function(store, cell_idx, gene_idx){
+        # Pass zero-based Python indices directly and keep both axes as vectors.
+        key <- reticulate::tuple(as.list(cell_idx - 1L), as.list(gene_idx - 1L))
+        view <- reticulate::py_get_item(store$adata, key)
+        x <- reticulate::py_get_attr(view, 'X')
+        if(reticulate::py_has_attr(x, 'toarray')) return(x$toarray())
+        reticulate::py_to_r(x)
+      }, envir=baseenv()),
+      cell_idx=which(idx),
+      gene_idx=gidx,
+      persist=TRUE
+    )
 
     if(reduction){
       dimred <- app_object()$rds$obsm[[ args()$dimred ]][idx,]
