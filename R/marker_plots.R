@@ -765,7 +765,7 @@ get_marker_plot_data <- function(g, app_object, filtered, args,
     )
 
     if(reduction){
-      dimred <- app_object()$rds$obsm[[ args()$dimred ]][idx,]
+      dimred <- app_object()$rds$obsm[[ args()$dimred ]][which(idx),]
 
       label <- sub('X_', '', args()$dimred)
       colnames(dimred) <- paste0(label, seq_len(2))
