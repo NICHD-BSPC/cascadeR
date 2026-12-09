@@ -49,7 +49,7 @@ Imports:
     RColorBrewer,
     readr,
     reshape2,
-    reticulate,
+    reticulate (>= 1.45.0),
     rintrojs,
     rlang,
     scales,
