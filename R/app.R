@@ -1195,7 +1195,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
           tmp <- data.table::as.data.table(obj$obsm$spatial)
           colnames(tmp) <- c('imagecol', 'imagerow')
           tmp$slice <- 'slice'
-          tmp$rn <- rownames(obj)
+          tmp$rn <- rownames(obj$obs)
           app_object$spatial_coords <- tmp
         }
 
