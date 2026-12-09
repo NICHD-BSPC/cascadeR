@@ -134,7 +134,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
           ), # dropdownButton
 
-          data.step=5,
+          data.step=6,
           data.intro='Click this button to access global settings'
         ), # introBox
         br(),
@@ -193,7 +193,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
           ), # dropdownButton
 
-          data.step=6,
+          data.step=7,
           data.intro='Click this button to access tab-specific settings'
         ), # introBox
         br(),
@@ -211,7 +211,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
             size='sm',
             tooltip = tooltipOptions(title = "Filters")
           ), # dropdownButton
-          data.step=7,
+          data.step=8,
           data.intro='Click this button to access filter menu'
         ), # introBox
 
@@ -247,7 +247,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
             tooltip = tooltipOptions(title = "Gene scratchpad")
 
           ), # dropdownButton
-          data.step=8,
+          data.step=9,
           data.intro='Keep track of your favorite genes with the "Gene scratchpad" here'
         ), # introBox
         br(),
@@ -303,7 +303,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
             size='sm',
             tooltip = tooltipOptions(title = "Selection settings")
           ), # dropdownButton
-          data.step=9,
+          data.step=10,
           data.intro='Settings for selecting points on UMAP/spatial plots or marker tables can be found here.'
         ) # introBox
 
@@ -311,7 +311,6 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     ), # sidebarPanel
 
     mainPanel(width=11, id='mainpanel',
-      introBox(
       tabsetPanel(type='tabs',
                   id='mode',
 
@@ -331,13 +330,13 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                                label=h5('Available analyses'),
                                choices=NULL,
                                selected=NULL),
-                data.step=2,
+                data.step=3,
                 data.intro='Next, choose an analysis here. If there is only one analysis for the selected project, it is selected automatically.'
               ), # introBox
               introBox(
                 actionButton('load_do', label='Go!',
                              class='btn-primary'),
-                data.step=3,
+                data.step=5,
                 data.intro='Finally, click this button to load the data.'
               ), # introBox
 
@@ -346,16 +345,27 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
             ), # column
             column(10, style='margin-top: 20px',
               fluidRow(
-                column(6,
-                  tags$div(
-                    DTOutput('project_desc')
-                  )
-                ),
-                conditionalPanel('input.proj != "" & input.proj != "Choose one"',
-                  column(6,
+                column(5,
+                  introBox(
                     tags$div(
-                      DTOutput('analysis_desc')
-                    )
+                      DTOutput('project_desc')
+                    ),
+
+                    data.step=2,
+                    data.intro='Alternatively, use this table to review available projects and click a row to update the project dropdown.'
+                  ) # introBox
+                ), # column
+                conditionalPanel('input.proj != "" & input.proj != "Choose one"',
+                  column(7,
+
+                    introBox(
+                      tags$div(
+                        DTOutput('analysis_desc')
+                      ),
+
+                      data.step=4,
+                      data.intro='Or, use this table to review analyses for the selected project and click a row to populate the analysis dropdown.'
+                    ) # introBox
                   )
                 )
               )
@@ -402,10 +412,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
           uiOutput('settings_main')
         ) # tabPanel settings
 
-      ), # tabsetPanel
-        data.step=4,
-        data.intro='Once the data is loaded, use these tabs to navigate analysis results'
-      ) # introBox
+      ) # tabsetPanel
     ) # mainPanel
   ) # ui
 
