@@ -1659,6 +1659,11 @@ get_var_genes <- function(obj, obj_type, assay_name){
   return( var_genes )
 }
 
+# Adapted from Seurat's BuildClusterTree
+# - Seurat v4.4.0
+# - URL: https://github.com/satijalab/seurat/blob/v4.4.0/R/tree.R#L59
+# - MIT license
+#
 #' Build cluster tree for anndata objects
 #'
 #' This is a stripped down version of Seurat::BuildClusterTree for
@@ -1718,6 +1723,11 @@ BuildClusterTree2 <- function(
   return(data.tree)
 }
 
+# Adapted from Seurat v4's internal PseudobulkExpression
+# - Seurat v4.4.0
+# - URL: https://github.com/satijalab/seurat/blob/v4.4.0/R/utilities.R#L1202
+# - MIT license
+#
 #' Get pseudobulk expression from anndata object
 #'
 #' This is a stripped-down lightweight version of Seurat's internal function

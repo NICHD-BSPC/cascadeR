@@ -6,7 +6,8 @@ Authors@R:
         person("Apratim", "Mitra", , "apratim.mitra@gmail.com",
                role = c("aut", "cre"), comment = c(ORCID = "0000-0003-3279-0054")),
         person("Ryan", "Dale", , "ryan.dale@nih.gov",
-               role = c("fnd"), comment = c(ORCID = "0000-0003-2664-3744"))
+               role = c("fnd"), comment = c(ORCID = "0000-0003-2664-3744")),
+        person("Satija Lab and Collaborators", role = "cph")
     )
 Description: Interactive and modular shiny app for single-cell and
     spatial transcriptomic data exploration and management. Visualize cell
