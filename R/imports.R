@@ -17,7 +17,7 @@
 #' @importFrom RColorBrewer brewer.pal
 #' @importFrom readr write_tsv read_tsv
 #' @importFrom reshape2 melt
-#' @importFrom reticulate py_install use_virtualenv
+#' @importFrom reticulate py_require py_module_available py_to_r r_to_py py_has_attr py_get_item tuple
 #' @importFrom rintrojs introjsUI introBox introjs
 #' @importFrom rlang .data
 #' @importFrom scales alpha hue_pal
