@@ -30,9 +30,6 @@ dependencies:
   - r-rsconnect
   - r-testthat
   - r-dynamictreecut
-  - anndata
-  - plotly
-  - python-kaleido
   - qpdf
 
   - bioconductor-biocstyle
