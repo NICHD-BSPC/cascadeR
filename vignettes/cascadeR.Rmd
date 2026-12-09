@@ -134,13 +134,6 @@ Load the `cascadeR` package.
 library(cascadeR)
 ```
 
-CascadeR allows you to download interactive plots as PDF. To use
-this functionality you need to install some required Python dependencies:
-
-```{r install, eval=FALSE}
-install_cascade()  # Installs plotly and kaleido for PDF export
-```
-
 Now, run the app:
 
 ```{r run_app, eval=FALSE}
