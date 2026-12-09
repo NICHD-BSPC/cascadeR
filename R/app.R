@@ -663,8 +663,10 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     # update 'proj' input based on table selection
     observeEvent(proj_from_tbl(), {
-      updateSelectizeInput(session, 'proj',
-                           selected=proj_from_tbl())
+      if(input$proj != proj_from_tbl()){
+        updateSelectizeInput(session, 'proj',
+                             selected=proj_from_tbl())
+      }
     })
 
     observeEvent(input$proj, {
@@ -813,8 +815,10 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     # update 'analysis' input based on table selection
     observeEvent(analysis_from_tbl(), {
-      updateSelectizeInput(session, 'analysis',
-                           selected=analysis_from_tbl())
+      if(input$analysis != analysis_from_tbl()){
+        updateSelectizeInput(session, 'analysis',
+                             selected=analysis_from_tbl())
+      }
     })
 
     # update analysis table selection based on 'analysis'
