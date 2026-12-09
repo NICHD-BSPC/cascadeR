@@ -505,7 +505,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                                config
                                )
 
-    assay_list <- reactiveValues(l=NULL)
+    assay_list <- reactiveValues(l=NULL, info=NULL)
     load_time <- reactiveValues(t=NULL)
 
     # update assay list
@@ -513,6 +513,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
       l <- settings()
 
       assay_list$l <- l$assay_list
+      assay_list$info <- l$assay_info
       project_info$descriptions <- l$project_descriptions
       project_info$df <- l$proj_df
 
@@ -577,6 +578,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     # list to hold project/analysis descriptions
     project_info <- reactiveValues(descriptions=list(), current=NULL, df=NULL)
+    analysis_desc_df <- reactiveVal(NULL)
 
     # reactive values to hold currently loaded project
     current <- reactiveValues(proj=NULL, analysis=NULL)
@@ -687,15 +689,23 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
         if(length(pnames) != length(proj_desc)){
           pmissing <- setdiff(names(proj_desc), names(assay_choices))
-          showNotification(
-            paste0("Warning - Some datasets in project description not found in 'Available analyses': ",
-                   paste(pmissing, collapse=', ')),
-            type='warning'
-          )
+
+          # try again after adding staging_dir prefix
+          missing <- which(!file.path(config()$server$staging_dir, pmissing) %in% names(assay_choices))
+          if(length(missing) > 0){
+            showNotification(
+              paste0("Warning - Some datasets in project description not found in 'Available analyses': ",
+                     paste(pmissing[missing], collapse=', ')),
+              type='warning'
+            )
+          }
         }
         anames <- c(pnames, setdiff(names(assay_choices), pnames))
         assay_choices <- assay_choices[anames]
       }
+
+      # reorder assay list
+      assay_list$l[[ input$proj ]] <- assay_choices
 
       if(length(assay_choices) == 1){
         updateSelectizeInput(session, 'analysis',
@@ -750,15 +760,59 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
       proj_desc <- project_info$descriptions[[ input$proj ]]
 
+      assay_choices <- names(assay_list$l[[ input$proj ]])
+
+      # get assay info, order by choices
+      assay_info <- assay_list$info[[ input$proj ]]
+      assay_info <- assay_info[ unname(assay_list$l[[ input$proj ]]), ]
+
       # check fields present in descriptions
       field_names <- unique(unlist(lapply(proj_desc, names)))
 
       if(is.null(field_names)){
         # here entries are a single string description
         df <- data.frame(
-          'analysis_name'=names(proj_desc),
-          'description'=unname(unlist(proj_desc))
-        )
+                row.names=assay_choices,
+                analysis_name=assay_choices,
+                description=NA
+              )
+
+        all_present <- NULL
+        all_present_tbl <- NULL
+        if(any(names(proj_desc) %in% rownames(df))){
+          # indices of proj_desc names present in df
+          names_present <- which(names(proj_desc) %in% rownames(df))
+
+          # corresponding rownames in tbl
+          names_present_tbl <- names(proj_desc)[names_present]
+
+          all_present <- names_present
+          all_present_tbl <- names_present_tbl
+        }
+
+        # also try with staging prefix
+        names_missing <- setdiff(seq_len(length(proj_desc)), all_present)
+        if(length(names_missing) > 0){
+          names_missing_staged <- file.path(config()$server$staging_dir, names(proj_desc))
+
+          # these 'staged' datasets exist in df
+          # indices of staged data present in df
+          staged_present <- which(names_missing_staged %in% rownames(df))
+
+          # corresponding rownames in tbl
+          staged_present_tbl <- names_missing_staged[staged_present]
+
+          all_present <- c(all_present, staged_present)
+          all_present_tbl <- c(all_present_tbl, staged_present_tbl)
+        }
+
+        # combine and attach to tbl
+        desc_present <- unlist(proj_desc)[ all_present ]
+
+        df[ all_present_tbl, 'description' ] <- unname(desc_present)
+
+        df <- cbind(df, assay_info)
+
       } else {
         # here we handle multiple fields for each entry
         df.i <- lapply(proj_desc, function(x){
@@ -778,13 +832,19 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
         df <- df[, c('analysis_name', cnames)]
       }
 
+      # sort by modified_at
+      df <- df[order(df[, 'modified_at'], decreasing=TRUE),]
+
+      # cache state
+      analysis_desc_df(df)
+
       datatable(df,
                 rownames=FALSE,
                 selection='single',
                 caption=tags$caption(style='font-weight: bold; font-size: 15px;',
                                      'Summary of available analyses'),
-                options=list(dom='tlp', stateSave=TRUE))
-
+                options=list(dom='tp', stateSave=TRUE)) %>%
+        formatStyle(columns="size", "white-space"="nowrap")
     })
 
     # proxy for analysis description table
@@ -794,12 +854,15 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     analysis_from_tbl <- eventReactive(input$analysis_desc_rows_selected, {
       req(input$proj)
 
-      proj_desc <- project_info$descriptions[[ input$proj ]]
+      # row index of analysis tbl selection
       sel <- input$analysis_desc_rows_selected
 
       req(length(sel) > 0)
 
-      all_analysis <- names(proj_desc)
+      # current analysis table
+      df <- analysis_desc_df()
+
+      all_analysis <- rownames(df)
 
       # these are the analyses for the current project
       current_assays <- assay_list$l[[ input$proj ]]
@@ -828,38 +891,32 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
              'No analysis selected!')
       )
 
+      # get index for current analysis selection
       current_assays <- assay_list$l[[ input$proj ]]
       analysis_idx <- which(unname(current_assays) %in% input$analysis)
 
+      # if nothing selected, return NULL
       if(length(analysis_idx) == 0){
         analysis_desc_proxy %>% selectRows(NULL)
         return()
       }
 
+      # now get index frm current analysis tbl
+      analysis_tbl <- analysis_desc_df()
       analysis_name <- names(current_assays)[analysis_idx[1]]
-      current_desc <- project_info$descriptions[[ input$proj ]]
+      current_idx <- which(rownames(analysis_tbl) %in% analysis_name)
 
-      validate(
-        need(length(current_desc) > 0, 'no project descriptions')
-      )
-
-      desc_idx <- which(names(current_desc) %in% analysis_name)
-
-      if(length(desc_idx) == 0){
-        analysis_desc_proxy %>% selectRows(NULL)
-        return()
-      }
-
-      analysis_desc_proxy %>% selectRows(NULL) %>%
-        selectRows(desc_idx[1])
-
-      current_idx <- which(input$analysis_desc_rows_all == desc_idx[1])
+      # if something is selected, go to that page to show it
       if(length(current_idx) > 0){
+        if(!is.null(input$analysis_desc_rows_all))
+          visual_idx <- match(current_idx[1], input$analysis_desc_rows_all)
+        else visual_idx <- current_idx[1]
+
         page_length <- input$analysis_desc_state$length
         if(is.null(page_length) || !is.numeric(page_length) || page_length < 1){
           page_length <- 10
         }
-        page_idx <- floor((current_idx[1] - 1) / page_length) + 1
+        page_idx <- ceiling(visual_idx / page_length)
         DT::selectPage(analysis_desc_proxy, page_idx)
       }
     })
