@@ -35,4 +35,5 @@ dependencies:
   - bioconductor-biocstyle
   - r-rmarkdown
 
+  - bioconductor-basilisk
   - bioconductor-singlecellexperiment

@@ -32,6 +32,7 @@ Roxygen: list(markdown = TRUE)
 Imports:
     anndata,
     ape,
+    basilisk,
     clustree,
     colorspace,
     data.table,
@@ -75,6 +76,7 @@ Suggests:
     rmarkdown,
     shinymanager,
     testthat
+StagedInstall: no
 VignetteBuilder: knitr
 BugReports: https://github.com/NICHD-BSPC/cascadeR/issues
 biocViews:
