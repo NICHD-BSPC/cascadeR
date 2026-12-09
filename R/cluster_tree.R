@@ -498,6 +498,11 @@ clustreeServer <- function(id, obj, filtered, args, reload_global, config){
 
         } else if(obj_type == 'anndata'){
 
+          validate(
+            need(!isTRUE(app_object()$rds$isbacked),
+                 'Cannot generate single cluster tree for backed anndata object')
+          )
+
           idx <- rownames(mdata) %in% bc
           obj <- app_object()$rds[idx,]
           mdata <- mdata[idx,]
