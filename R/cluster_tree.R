@@ -432,8 +432,8 @@ clustreeServer <- function(id, obj, filtered, args, reload_global, config){
             names(altexp_dimred) <- altExpNames(app_object()$rds)
 
             tmp_dimred <- c(dr_choices, unlist(unname(altexp_dimred)))
+            dr_choices <- unique(tmp_dimred)
           }
-          dr_choices <- unique(tmp_dimred)
         }
 
         col_choices <- app_object()$grouping_vars
@@ -702,8 +702,9 @@ clustreeServer <- function(id, obj, filtered, args, reload_global, config){
             names(altexp_dimred) <- altExpNames(app_object()$rds)
 
             tmp_dimred <- c(dr_choices_all, unlist(unname(altexp_dimred)))
+
+            dr_choices_all <- unique(tmp_dimred)
           }
-          dr_choices_all <- unique(tmp_dimred)
         }
 
         if(length(dr_choices_all) == 0){
