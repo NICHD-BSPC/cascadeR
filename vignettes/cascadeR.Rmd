@@ -3,12 +3,19 @@ title: "cascadeR"
 author: "Apratim Mitra"
 date: "`r format(Sys.Date(), '%m/%d/%Y')`"
 abstract: >
-  `cascadeR` is an interactive & modular Shiny app that simplifies and transforms
-  complex single-cell RNA-Seq and spatial transcriptomics data using numerous
-  interactive features. Designed for both computational and experimental
-  biologists, `cascadeR` supports both R and python ecosystems, making data exploration
-  and accessible, while also providing a platform to manage multiple datasets either
-  locally or on a server to share with collaborators (package version:
+  `cascadeR` is a modular Shiny app for interactive cross-platform exploration of
+  single-cell and spatial transcriptomics data. Designed for computational and
+  experimental biologists, it supports preprocessed datasets in `Seurat`,
+  `SingleCellExperiment` and `AnnData` objects from R and Python workflows. Users
+  can visualize cell populations and gene expression in embeddings and spatial
+  views, compare clustering resolutions using trees and overlays, and explore
+  cluster-marker, conserved-marker and differential-expression tables. A gene
+  scratchpad tracks genes of interest across visualization modules, while metadata
+  filters, expression filters and interactive cell selections enable focused
+  investigation of cell populations. Plots, selected cells and filtered tables can
+  be exported for reporting and downstream analysis. An integrated project browser
+  organizes multiple datasets and analyses for local use or server-based sharing
+  with collaborators (package version:
   `r packageVersion("cascadeR")`).
 output:
   BiocStyle::html_document:
@@ -305,19 +312,22 @@ add_cascade_analysis(
 
 The first time you run cascadeR, you will be asked to specify where your data
 is located with a modal dialog. Enter the path stored in `data_dir`, then
-click 'OK'. Below we use a potential project space in your home directory
-as an example instead of the long temporary directory path we used above.
+click 'OK'.
 
 ![ ](images/01_first_run.png){width=600px}
 
 Now cascadeR will automatically refresh and you will see `data/my-project` in
-the "Available Projects" menu, and `pbmc_small` & `pbmc_small_sce` in
-"Available Datasets". You can click on the table directly or choose from the
-dropdown menu to select the dataset. Next click 'Go' to load the data.
+the "Available Projects" menu, and in a project table. Clicking on the project
+name in the project table will open up a second analysis table listing
+`pbmc_small` & `pbmc_small_sce` as available datasets. These will also
+listed in the "Available Datasets" menu. Click on the analysis table
+or choose from the "Available Datasets" dropdown menu to select the dataset.
+Then click 'Go' to load the data.
 
 ![ ](images/02_pre_load.png){width=600px}
 
-Now cascadeR will load the pbmc data and switch to the "Summary" tab.
+Now cascadeR will load the pbmc `SingleCellExperiment` dataset and
+switch to the "Summary" tab.
 
 ## General layout
 
@@ -358,6 +368,8 @@ of single-cell datasets.
 - Custom filters can be created for cells based on metadata, gene expression or
   cell selection and saved throughout a session.
 - All plots can be saved to PDF and marker tables downloaded to TSVs.
+- Support for on-disk `.h5ad` data and configurable downsampling controls
+  enables local exploration of large datasets.
 
 For multi-user environments, CascadeR also supports authentication using
 `r BiocStyle::CRANpkg('shinymanager')`. First create local credentials:
@@ -399,21 +411,6 @@ a project-oriented browser for pre-processed `Seurat`, `SingleCellExperiment`
 and `AnnData` datasets, with support for common dimensional reductions, spatial
 coordinates, metadata summaries, clustering-resolution comparisons, marker
 tables, and gene-expression visualizations.
-
-`cascadeR` focuses on interactivity and interoperability. Users can choose
-cells directly from interactive embedding or spatial plots, convert those
-selections into reusable filters, combine them with filters based on metadata
-or gene expression, and export the selected cells for downstream analysis.
-Similarly, genes selected from marker tables can be added to a session-level
-gene scratchpad and reused across feature, co-expression, dot, violin, scatter,
-and spatial plots. Its marker-table workflow is designed to work with outputs
-from common R and Python analysis pipelines, including cluster markers,
-conserved markers, and differential expression or pseudo-bulk results. Support
-for on-disk `.h5ad` data format and configurable downsampling controls enable
-exploration of large datasets locally. All these interactive features combined
-with optional `shinymanager` authentication makes `cascadeR` useful both for
-local exploratory analysis and for centrally hosted data sharing with
-experimental collaborators.
 
 `cascadeR` adds to the Bioconductor single-cell ecosystem providing
 a sophisticated interactive tool that makes it easier to ask complex questions
