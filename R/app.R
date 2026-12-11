@@ -134,7 +134,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
           ), # dropdownButton
 
-          data.step=5,
+          data.step=6,
           data.intro='Click this button to access global settings'
         ), # introBox
         br(),
@@ -193,7 +193,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
           ), # dropdownButton
 
-          data.step=6,
+          data.step=7,
           data.intro='Click this button to access tab-specific settings'
         ), # introBox
         br(),
@@ -211,7 +211,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
             size='sm',
             tooltip = tooltipOptions(title = "Filters")
           ), # dropdownButton
-          data.step=7,
+          data.step=8,
           data.intro='Click this button to access filter menu'
         ), # introBox
 
@@ -247,7 +247,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
             tooltip = tooltipOptions(title = "Gene scratchpad")
 
           ), # dropdownButton
-          data.step=8,
+          data.step=9,
           data.intro='Keep track of your favorite genes with the "Gene scratchpad" here'
         ), # introBox
         br(),
@@ -303,7 +303,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
             size='sm',
             tooltip = tooltipOptions(title = "Selection settings")
           ), # dropdownButton
-          data.step=9,
+          data.step=10,
           data.intro='Settings for selecting points on UMAP/spatial plots or marker tables can be found here.'
         ) # introBox
 
@@ -311,7 +311,6 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     ), # sidebarPanel
 
     mainPanel(width=11, id='mainpanel',
-      introBox(
       tabsetPanel(type='tabs',
                   id='mode',
 
@@ -331,13 +330,13 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                                label=h5('Available analyses'),
                                choices=NULL,
                                selected=NULL),
-                data.step=2,
+                data.step=3,
                 data.intro='Next, choose an analysis here. If there is only one analysis for the selected project, it is selected automatically.'
               ), # introBox
               introBox(
                 actionButton('load_do', label='Go!',
                              class='btn-primary'),
-                data.step=3,
+                data.step=5,
                 data.intro='Finally, click this button to load the data.'
               ), # introBox
 
@@ -346,16 +345,27 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
             ), # column
             column(10, style='margin-top: 20px',
               fluidRow(
-                column(6,
-                  tags$div(
-                    DTOutput('project_desc')
-                  )
-                ),
-                conditionalPanel('input.proj != "" & input.proj != "Choose one"',
-                  column(6,
+                column(5,
+                  introBox(
                     tags$div(
-                      DTOutput('analysis_desc')
-                    )
+                      DTOutput('project_desc')
+                    ),
+
+                    data.step=2,
+                    data.intro='Alternatively, use this table to review available projects and click a row to update the project dropdown.'
+                  ) # introBox
+                ), # column
+                conditionalPanel('input.proj != "" & input.proj != "Choose one"',
+                  column(7,
+
+                    introBox(
+                      tags$div(
+                        DTOutput('analysis_desc')
+                      ),
+
+                      data.step=4,
+                      data.intro='Or, use this table to review analyses for the selected project and click a row to populate the analysis dropdown.'
+                    ) # introBox
                   )
                 )
               )
@@ -402,10 +412,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
           uiOutput('settings_main')
         ) # tabPanel settings
 
-      ), # tabsetPanel
-        data.step=4,
-        data.intro='Once the data is loaded, use these tabs to navigate analysis results'
-      ) # introBox
+      ) # tabsetPanel
     ) # mainPanel
   ) # ui
 
@@ -505,7 +512,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                                config
                                )
 
-    assay_list <- reactiveValues(l=NULL)
+    assay_list <- reactiveValues(l=NULL, info=NULL)
     load_time <- reactiveValues(t=NULL)
 
     # update assay list
@@ -513,6 +520,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
       l <- settings()
 
       assay_list$l <- l$assay_list
+      assay_list$info <- l$assay_info
       project_info$descriptions <- l$project_descriptions
       project_info$df <- l$proj_df
 
@@ -547,6 +555,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     # reactive values to save app object
     app_object <- reactiveValues(rds=NULL,
+                                 anndata_proc=NULL,
                                  obj_type=NULL,
                                  metadata=NULL,
                                  metadata_levels=list(all=NULL, filtered=NULL),
@@ -560,6 +569,11 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                                  cluster_colors=NULL,
                                  grouping_vars=NULL)
 
+    session$onSessionEnded(function(){
+      proc <- shiny::isolate(app_object$anndata_proc)
+      if(!is.null(proc)) basilisk::basiliskStop(proc)
+    })
+
     # save selected points
     selected_points <- reactiveValues(bc=list())
 
@@ -571,6 +585,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     # list to hold project/analysis descriptions
     project_info <- reactiveValues(descriptions=list(), current=NULL, df=NULL)
+    analysis_desc_df <- reactiveVal(NULL)
 
     # reactive values to hold currently loaded project
     current <- reactiveValues(proj=NULL, analysis=NULL)
@@ -579,6 +594,21 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     all_genes <- reactiveValues(choices=NULL)
 
     reset_data <- function(){
+      proc <- app_object$anndata_proc
+      if(!is.null(proc)){
+        basilisk::basiliskRun(
+          proc,
+          evalq(function(store){
+            if(!is.null(store$adata)){
+              store$adata$file$close()
+              store$adata <- NULL
+            }
+            invisible(NULL)
+          }, envir=baseenv()),
+          persist=TRUE
+        )
+      }
+
       # reset data
       app_object$rds <- NULL
       app_object$obj_type <- NULL
@@ -642,8 +672,10 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     # update 'proj' input based on table selection
     observeEvent(proj_from_tbl(), {
-      updateSelectizeInput(session, 'proj',
-                           selected=proj_from_tbl())
+      if(input$proj != proj_from_tbl()){
+        updateSelectizeInput(session, 'proj',
+                             selected=proj_from_tbl())
+      }
     })
 
     observeEvent(input$proj, {
@@ -664,15 +696,23 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
         if(length(pnames) != length(proj_desc)){
           pmissing <- setdiff(names(proj_desc), names(assay_choices))
-          showNotification(
-            paste0("Warning - Some datasets in project description not found in 'Available analyses': ",
-                   paste(pmissing, collapse=', ')),
-            type='warning'
-          )
+
+          # try again after adding staging_dir prefix
+          missing <- which(!file.path(config()$server$staging_dir, pmissing) %in% names(assay_choices))
+          if(length(missing) > 0){
+            showNotification(
+              paste0("Warning - Some datasets in project description not found in 'Available analyses': ",
+                     paste(pmissing[missing], collapse=', ')),
+              type='warning'
+            )
+          }
         }
         anames <- c(pnames, setdiff(names(assay_choices), pnames))
         assay_choices <- assay_choices[anames]
       }
+
+      # reorder assay list
+      assay_list$l[[ input$proj ]] <- assay_choices
 
       if(length(assay_choices) == 1){
         updateSelectizeInput(session, 'analysis',
@@ -727,15 +767,59 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
       proj_desc <- project_info$descriptions[[ input$proj ]]
 
+      assay_choices <- names(assay_list$l[[ input$proj ]])
+
+      # get assay info, order by choices
+      assay_info <- assay_list$info[[ input$proj ]]
+      assay_info <- assay_info[ unname(assay_list$l[[ input$proj ]]), ]
+
       # check fields present in descriptions
       field_names <- unique(unlist(lapply(proj_desc, names)))
 
       if(is.null(field_names)){
         # here entries are a single string description
         df <- data.frame(
-          'analysis_name'=names(proj_desc),
-          'description'=unname(unlist(proj_desc))
-        )
+                row.names=assay_choices,
+                analysis_name=assay_choices,
+                description=NA
+              )
+
+        all_present <- NULL
+        all_present_tbl <- NULL
+        if(any(names(proj_desc) %in% rownames(df))){
+          # indices of proj_desc names present in df
+          names_present <- which(names(proj_desc) %in% rownames(df))
+
+          # corresponding rownames in tbl
+          names_present_tbl <- names(proj_desc)[names_present]
+
+          all_present <- names_present
+          all_present_tbl <- names_present_tbl
+        }
+
+        # also try with staging prefix
+        names_missing <- setdiff(seq_len(length(proj_desc)), all_present)
+        if(length(names_missing) > 0){
+          names_missing_staged <- file.path(config()$server$staging_dir, names(proj_desc))
+
+          # these 'staged' datasets exist in df
+          # indices of staged data present in df
+          staged_present <- which(names_missing_staged %in% rownames(df))
+
+          # corresponding rownames in tbl
+          staged_present_tbl <- names_missing_staged[staged_present]
+
+          all_present <- c(all_present, staged_present)
+          all_present_tbl <- c(all_present_tbl, staged_present_tbl)
+        }
+
+        # combine and attach to tbl
+        desc_present <- unlist(proj_desc)[ all_present ]
+
+        df[ all_present_tbl, 'description' ] <- unname(desc_present)
+
+        df <- cbind(df, assay_info)
+
       } else {
         # here we handle multiple fields for each entry
         df.i <- lapply(proj_desc, function(x){
@@ -755,13 +839,19 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
         df <- df[, c('analysis_name', cnames)]
       }
 
+      # sort by modified_at
+      df <- df[order(df[, 'modified_at'], decreasing=TRUE),]
+
+      # cache state
+      analysis_desc_df(df)
+
       datatable(df,
                 rownames=FALSE,
                 selection='single',
                 caption=tags$caption(style='font-weight: bold; font-size: 15px;',
                                      'Summary of available analyses'),
-                options=list(dom='tlp', stateSave=TRUE))
-
+                options=list(dom='tp', stateSave=TRUE)) %>%
+        formatStyle(columns="size", "white-space"="nowrap")
     })
 
     # proxy for analysis description table
@@ -771,12 +861,15 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
     analysis_from_tbl <- eventReactive(input$analysis_desc_rows_selected, {
       req(input$proj)
 
-      proj_desc <- project_info$descriptions[[ input$proj ]]
+      # row index of analysis tbl selection
       sel <- input$analysis_desc_rows_selected
 
       req(length(sel) > 0)
 
-      all_analysis <- names(proj_desc)
+      # current analysis table
+      df <- analysis_desc_df()
+
+      all_analysis <- rownames(df)
 
       # these are the analyses for the current project
       current_assays <- assay_list$l[[ input$proj ]]
@@ -792,8 +885,10 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
 
     # update 'analysis' input based on table selection
     observeEvent(analysis_from_tbl(), {
-      updateSelectizeInput(session, 'analysis',
-                           selected=analysis_from_tbl())
+      if(input$analysis != analysis_from_tbl()){
+        updateSelectizeInput(session, 'analysis',
+                             selected=analysis_from_tbl())
+      }
     })
 
     # update analysis table selection based on 'analysis'
@@ -803,38 +898,32 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
              'No analysis selected!')
       )
 
+      # get index for current analysis selection
       current_assays <- assay_list$l[[ input$proj ]]
       analysis_idx <- which(unname(current_assays) %in% input$analysis)
 
+      # if nothing selected, return NULL
       if(length(analysis_idx) == 0){
         analysis_desc_proxy %>% selectRows(NULL)
         return()
       }
 
+      # now get index frm current analysis tbl
+      analysis_tbl <- analysis_desc_df()
       analysis_name <- names(current_assays)[analysis_idx[1]]
-      current_desc <- project_info$descriptions[[ input$proj ]]
+      current_idx <- which(rownames(analysis_tbl) %in% analysis_name)
 
-      validate(
-        need(length(current_desc) > 0, 'no project descriptions')
-      )
-
-      desc_idx <- which(names(current_desc) %in% analysis_name)
-
-      if(length(desc_idx) == 0){
-        analysis_desc_proxy %>% selectRows(NULL)
-        return()
-      }
-
-      analysis_desc_proxy %>% selectRows(NULL) %>%
-        selectRows(desc_idx[1])
-
-      current_idx <- which(input$analysis_desc_rows_all == desc_idx[1])
+      # if something is selected, go to that page to show it
       if(length(current_idx) > 0){
+        if(!is.null(input$analysis_desc_rows_all))
+          visual_idx <- match(current_idx[1], input$analysis_desc_rows_all)
+        else visual_idx <- current_idx[1]
+
         page_length <- input$analysis_desc_state$length
         if(is.null(page_length) || !is.numeric(page_length) || page_length < 1){
           page_length <- 10
         }
-        page_idx <- floor((current_idx[1] - 1) / page_length) + 1
+        page_idx <- ceiling(visual_idx / page_length)
         DT::selectPage(analysis_desc_proxy, page_idx)
       }
     })
@@ -1067,19 +1156,87 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
                           selected=selected)
 
       } else if(app_object$obj_type == 'anndata'){
-        obj <- read_h5ad(input$analysis, backed='r')
+        # if no open basilisk process, spin up new one
+        if(is.null(app_object$anndata_proc)){
+          setup_notice <- NULL
+          if(!basilisk::useSystemDir()){
+            # Mirror basilisk's cache path for the notice. Startup handles locking.
+            env_path <- file.path(basilisk::getExternalDir(), 'cascadeR',
+                                  utils::packageVersion('cascadeR'), 'cascade_env')
 
-        if(!inherits(obj, 'AnnDataR6')){
+            # show notification for first time env build
+            if(!dir.exists(env_path)){
+              setup_notice <- showNotification(
+                'Preparing the Python environment. First-time setup can take a few minutes.',
+                duration=NULL, closeButton=FALSE, type='message', session=session
+              )
+            }
+          }
+
+          # start basilisk environment
+          app_object$anndata_proc <- tryCatch(
+            basilisk::basiliskStart(cascade_env, shared=FALSE, fork=FALSE),
+            finally={
+              if(!is.null(setup_notice)) removeNotification(setup_notice, session=session)
+            }
+          )
+        }
+
+        # NOTE: this is how to read the h5ad file with anndataR
+        #obj <- anndataR::read_h5ad(input$analysis, as='HDF5AnnData', backed=TRUE)
+
+        # now read the backed object
+        obj <- tryCatch(
+          basilisk::basiliskRun(
+            app_object$anndata_proc,
+            evalq(function(store, path){
+              adata <- anndata::read_h5ad(path, backed='r')
+              on.exit(try(adata$file$close(), silent=TRUE))
+
+              # this is the stuff to keep handy in the app object
+              metadata <- list(obs=adata$obs, var=adata$var,
+                               obsm=adata$obsm, isbacked=adata$isbacked)
+              if(!isTRUE(metadata$isbacked) || !is.data.frame(metadata$obs) ||
+                 !is.data.frame(metadata$var) || !is.list(metadata$obsm)){
+                stop('Could not read backed AnnData metadata from the file')
+              }
+
+              # Check the backed matrix dimensions without reading its values.
+              if(!isTRUE(adata$file$`__contains__`('X'))){
+                stop('The H5AD file does not contain an X expression matrix')
+              }
+              x <- reticulate::py_get_attr(adata, 'X')
+              x_shape <- as.numeric(x$shape)
+              if(!identical(x_shape, as.numeric(c(nrow(metadata$obs), nrow(metadata$var))))){
+                stop('The X matrix dimensions do not match the cell and gene metadata')
+              }
+
+              # this is the open file handle
+              store$adata <- adata
+
+              # cancel cleanup since everything worked
+              on.exit(NULL)
+
+              # return the metadata list
+              metadata
+            }, envir=baseenv()),
+            path=input$analysis,
+            persist=TRUE
+          ),
+          error=identity
+        )
+
+        if(inherits(obj, 'error')){
+          app_object$obj_type <- NULL
+          stop_flow(TRUE)
           showModal(
             modalDialog(
-              'This does not appear to be an anndata object. Please choose different analysis',
+              title='Could not load the H5AD file',
+              tags$p(conditionMessage(obj)),
               easyClose=TRUE
             )
           )
-
-          validate(
-            need(inherits(obj, 'AnnDataR6'), 'Not an anndata object')
-          )
+          return(invisible(NULL))
         }
 
         mdata <- obj$obs
@@ -1106,7 +1263,7 @@ run_cascade <- function(credentials=NULL, passphrase=NULL, enable_admin=TRUE, ..
           tmp <- data.table::as.data.table(obj$obsm$spatial)
           colnames(tmp) <- c('imagecol', 'imagerow')
           tmp$slice <- 'slice'
-          tmp$rn <- rownames(obj)
+          tmp$rn <- rownames(obj$obs)
           app_object$spatial_coords <- tmp
         }
 

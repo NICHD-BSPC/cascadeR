@@ -69,7 +69,6 @@ plotly handle
 Interactive umap plot
 }
 \examples{
-\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 df <- data.frame(
   UMAP_1 = c(-1, 0, 1, 2),
   UMAP_2 = c(0, 1, 0, -1),
@@ -84,5 +83,5 @@ umap_ly(
   color = "cluster",
   colors = colors
 )
-\dontshow{\}) # examplesIf}
+
 }

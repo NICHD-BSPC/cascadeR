@@ -10,7 +10,7 @@
 #'
 #' @return A Seurat object.
 #'
-#' @examplesIf interactive()
+#' @examples
 #' obj <- make_example_seurat_object()
 #' obj
 #'
