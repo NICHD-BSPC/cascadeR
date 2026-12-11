@@ -124,8 +124,11 @@ summaryServer <- function(id, obj, args){
           if(length(altexp_names) > 0){
             alt <- lapply(altexp_names, function(x) paste(nrow(altExp(app_object()$rds, x)), 'features'))
             names(alt) <- altexp_names
+
+            summ <- do.call('rbind', c(main, alt))
+          } else {
+            summ <- main
           }
-          summ <- do.call('rbind', c(main, alt))
           summ2 <- paste0(rownames(summ), ': ', summ)
 
           # get reductions from all assays

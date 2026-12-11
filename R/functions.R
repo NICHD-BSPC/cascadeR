@@ -9,24 +9,22 @@
 #'
 #' @return Invisibly returns NULL; called for the side effect of writing the access yaml file.
 #'
-#' @examplesIf interactive()
-#' local({
-#'   access_dir <- tempfile("cascade-access-")
-#'   dir.create(access_dir)
+#' @examples
+#' access_dir <- tempfile("cascade-access-")
+#' dir.create(access_dir)
 #'
-#'   old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
-#'   Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
-#'   on.exit({
-#'     if (is.na(old)) {
-#'       Sys.unsetenv("CASCADE_ACCESS_YAML")
-#'     } else {
-#'       Sys.setenv(CASCADE_ACCESS_YAML = old)
-#'     }
-#'     unlink(access_dir, recursive = TRUE)
-#'   })
-#'
-#'   create_access_yaml("user1", "lab1", "/data/lab1")
+#' old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
+#' Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
+#' on.exit({
+#'   if (is.na(old)) {
+#'     Sys.unsetenv("CASCADE_ACCESS_YAML")
+#'   } else {
+#'     Sys.setenv(CASCADE_ACCESS_YAML = old)
+#'   }
+#'   unlink(access_dir, recursive = TRUE)
 #' })
+#'
+#' create_access_yaml("user1", "lab1", "/data/lab1")
 #'
 #' @export
 create_access_yaml <- function(user, user_group, data_area){
@@ -47,25 +45,23 @@ create_access_yaml <- function(user, user_group, data_area){
 #'
 #' @return list with user group and data area settings
 #'
-#' @examplesIf interactive()
-#' local({
-#'   access_dir <- tempfile("cascade-access-")
-#'   dir.create(access_dir)
+#' @examples
+#' access_dir <- tempfile("cascade-access-")
+#' dir.create(access_dir)
 #'
-#'   old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
-#'   Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
-#'   on.exit({
-#'     if (is.na(old)) {
-#'       Sys.unsetenv("CASCADE_ACCESS_YAML")
-#'     } else {
-#'       Sys.setenv(CASCADE_ACCESS_YAML = old)
-#'     }
-#'     unlink(access_dir, recursive = TRUE)
-#'   })
-#'
-#'   create_access_yaml("user1", "lab1", "/data/lab1")
-#'   read_access_yaml()
+#' old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
+#' Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
+#' on.exit({
+#'   if (is.na(old)) {
+#'     Sys.unsetenv("CASCADE_ACCESS_YAML")
+#'   } else {
+#'     Sys.setenv(CASCADE_ACCESS_YAML = old)
+#'   }
+#'   unlink(access_dir, recursive = TRUE)
 #' })
+#'
+#' create_access_yaml("user1", "lab1", "/data/lab1")
+#' read_access_yaml()
 #'
 #' @export
 read_access_yaml <- function(){
@@ -92,28 +88,26 @@ read_access_yaml <- function(){
 #'
 #' @return Invisibly returns NULL; called for the side effect of writing the access yaml file.
 #'
-#' @examplesIf interactive()
-#' local({
-#'   access_dir <- tempfile("cascade-access-")
-#'   dir.create(access_dir)
+#' @examples
+#' access_dir <- tempfile("cascade-access-")
+#' dir.create(access_dir)
 #'
-#'   old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
-#'   Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
-#'   on.exit({
-#'     if (is.na(old)) {
-#'       Sys.unsetenv("CASCADE_ACCESS_YAML")
-#'     } else {
-#'       Sys.setenv(CASCADE_ACCESS_YAML = old)
-#'     }
-#'     unlink(access_dir, recursive = TRUE)
-#'   })
-#'
-#'   save_access_yaml(list(
-#'     user_group = list(user1 = "lab1", user2 = "lab2"),
-#'     data_area = list(lab1 = "/data/lab1", lab2 = "/data/lab2")
-#'   ))
-#'   read_access_yaml()
+#' old <- Sys.getenv("CASCADE_ACCESS_YAML", unset = NA_character_)
+#' Sys.setenv(CASCADE_ACCESS_YAML = access_dir)
+#' on.exit({
+#'   if (is.na(old)) {
+#'     Sys.unsetenv("CASCADE_ACCESS_YAML")
+#'   } else {
+#'     Sys.setenv(CASCADE_ACCESS_YAML = old)
+#'   }
+#'   unlink(access_dir, recursive = TRUE)
 #' })
+#'
+#' save_access_yaml(list(
+#'   user_group = list(user1 = "lab1", user2 = "lab2"),
+#'   data_area = list(lab1 = "/data/lab1", lab2 = "/data/lab2")
+#' ))
+#' read_access_yaml()
 #'
 #' @export
 save_access_yaml <- function(lst){
@@ -249,7 +243,7 @@ sanitize_colnames <- function(cnames,
 #'
 #' @return plotly handle
 #'
-#' @examplesIf interactive()
+#' @examples
 #' df <- data.frame(
 #'   UMAP_1 = c(-1, 0, 1, 2),
 #'   UMAP_2 = c(0, 1, 0, -1),
@@ -595,7 +589,7 @@ umap_ly <- function(df, xcol, ycol,
 #'
 #' @return list with plot data and plotly handle
 #'
-#' @examplesIf interactive()
+#' @examples
 #' df <- data.frame(
 #'   UMAP_1 = c(-1, 0, 1, 2),
 #'   UMAP_2 = c(0, 1, 0, -1),
@@ -858,36 +852,6 @@ BlendMap2 <- function(color.matrix, dimnames=NULL){
                    zeroline=FALSE)
        )
   p
-}
-
-#' Generalized version of Seurat:::BlendExpression
-#'
-#' Seurat:::BlendExpression for arbitrary number of bins
-#' n = 1, means 10 bins
-#' n = 2, means 100 bins
-#' ...
-#'
-#' NOTE: not used
-#'
-#' @param data 2-column matrix with gene expression to be blended
-#' @param n integer, defines number of bins = 10^n (default=1)
-#'
-#' @return data.frame with blended expression
-#'
-BlendExpression2 <- function (data, n=1){
-    if (ncol(x = data) != 2) {
-        stop("'BlendExpression' only blends two features")
-    }
-    features <- colnames(x = data)
-    data <- as.data.frame(x = apply(X = data, MARGIN = 2, FUN = function(x) {
-        return(round(x = (10^n - 1) * (x - min(x))/(max(x) - min(x))))
-    }))
-    data[, 3] <- data[, 1] + data[, 2] * (10^n)
-    colnames(x = data) <- c(features, paste(features, collapse = "_"))
-    for (i in seq_len(ncol(x = data))) {
-        data[, i] <- factor(x = data[, i])
-    }
-    return(data)
 }
 
 #' Function to generate coexpression plot legend
@@ -1410,75 +1374,6 @@ violin2 <- function(df, xcol, ycol,
 
 }
 
-#' Interactive violin plot
-#'
-#' Violin plot implemented in plotly.
-#' This works fine, but is a bit slower/takes the same
-#' time as the ggplot version. But the main issue is that
-#' combining multiple plots using subplot() results in very
-#' skinny violins.
-#' - This might be a good option for single gene plots.
-#'
-#' NOTE: not used
-#'
-#' @param df data.frame with expression data
-#' @param xcol x-axis grouping column
-#' @param ycol values to show on y-axis
-#' @param color column to split violins by
-#' @param colors vector of colors to use (not used)
-#' @param showlegend boolean, should legend be shown? Default: FALSE
-#'
-#' @return plotly handle
-violin_ly <- function(df, xcol, ycol,
-                      color,
-                      colors,
-                      showlegend=FALSE){
-
-  for(col in c(xcol, color)){
-    # drop missing levels
-    if(is.factor(df[, col])){
-      curr_lvls <- levels(df[, col])
-      df[, col] <- factor(df[, col],
-                          levels=intersect(curr_lvls,
-                                           unique(df[, col])))
-    }
-  }
-
-  if(is.null(color)) color <- xcol
-
-  p <- df %>%
-    plot_ly(x=as.formula(paste('~', xcol)),
-            y=as.formula(paste('~', ycol)),
-            color=as.formula(paste('~', color)),
-            type='violin',
-            spanmode='hard',
-            points='all',
-            pointpos=0,
-            legendgroup=as.formula(paste('~', color)),
-            scalegroup=as.formula(paste('~', color)),
-            showlegend=showlegend,
-            scalemode='width',
-            spanmode='hard',
-            offsetgroup=as.formula(paste('~', color)),
-            alignmentgroup=as.formula(paste('~', xcol)),
-            colors=colors,
-            jitter=0.4,
-            alpha=1,
-            marker=list(color='black', size=1),
-            line=list(size=0.1))
-
-  p <- p %>%
-    layout(
-      yaxis = list(
-        zeroline = FALSE
-      ),
-      violinmode = 'group',
-      violingroupgap = 0
-    )
-
-  p
-}
-
 #' Dotplot
 #'
 #' Lightweight dotplot reimplementation to run only on data frame with
@@ -1764,10 +1659,15 @@ get_var_genes <- function(obj, obj_type, assay_name){
   return( var_genes )
 }
 
+# Adapted from Seurat's BuildClusterTree
+# - Seurat v4.4.0
+# - URL: https://github.com/satijalab/seurat/blob/v4.4.0/R/tree.R#L59
+# - MIT license
+#
 #' Build cluster tree for anndata objects
 #'
 #' This is a stripped down version of Seurat::BuildClusterTree for
-#' anndata objects. It takes the same arguments as the Seurat function.
+#' anndata objects.
 #'
 #' @param object anndata object
 #' @param features genes to use for building cluster tree
@@ -1823,6 +1723,11 @@ BuildClusterTree2 <- function(
   return(data.tree)
 }
 
+# Adapted from Seurat v4's internal PseudobulkExpression
+# - Seurat v4.4.0
+# - URL: https://github.com/satijalab/seurat/blob/v4.4.0/R/utilities.R#L1202
+# - MIT license
+#
 #' Get pseudobulk expression from anndata object
 #'
 #' This is a stripped-down lightweight version of Seurat's internal function

@@ -217,15 +217,29 @@ downloadPlotServer <- function(id, outplot, plot_type, direction=NULL){
             if(inherits(outplot(), 'plotly')){
               ppi <- as.numeric(input$plot_ppi)
 
-              # NOTE: turn off mathjax to prevent "Loading MathJax ..." box in saved plot
-              # - solution from https://stackoverflow.com/questions/79464233/loading-mathjax-extensions-mathmenu-js-box-visible-in-pdf-when-running-plotl/
-              k <- plotly::kaleido()
-              k$scope$mathjax <- FALSE
+              proc <- basilisk::basiliskStart(cascade_env)
+              on.exit(basilisk::basiliskStop(proc))
 
-              k$transform(outplot(),
-                          file=file,
-                          width=input$plot_wd*ppi,
-                          height=input$plot_ht*ppi)
+              save_pdf <- basilisk::basiliskRun(proc=proc, fun=function(plot, wd, ht, ppi, file){
+                # check for kaleido and show notif if not found
+                kaleido_available <- reticulate::py_module_available('kaleido')
+                if(!kaleido_available){
+                  return(FALSE)
+                }
+                req(kaleido_available)
+
+                save_image(plot, file=file, width=wd*ppi, height=ht*ppi)
+                return(TRUE)
+              }, plot = outplot(), wd=input$plot_wd, ht=input$plot_ht, ppi=ppi, file=file)
+
+              if(!save_pdf){
+                showNotification(
+                  paste('Python module "kaleido" not available!',
+                        'This is required for PDF downloads of interactive plots'),
+                  type='error'
+                )
+                req(FALSE)
+              }
             } else if(inherits(outplot(), 'ggplot')){
               ggsave(file, plot = outplot(),
                    device='pdf',

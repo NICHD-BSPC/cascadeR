@@ -30,7 +30,6 @@ export(get_config)
 export(get_project_name_from_path)
 export(helpButtonServer)
 export(helpButtonUI)
-export(install_cascade)
 export(make_example_seurat_object)
 export(markerPlotServer)
 export(markerPlotUI)
@@ -184,6 +183,7 @@ importFrom(plotly,
   plotly_build,
   plotly_empty,
   renderPlotly,
+  save_image,
   subplot,
   toWebGL
 )
@@ -193,8 +193,13 @@ importFrom(readr,
 )
 importFrom(reshape2,melt)
 importFrom(reticulate,
-  py_install,
-  use_virtualenv
+  py_get_item,
+  py_has_attr,
+  py_module_available,
+  py_require,
+  py_to_r,
+  r_to_py,
+  tuple
 )
 importFrom(rintrojs,
   introBox,

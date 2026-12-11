@@ -81,7 +81,6 @@ that uses four colors for four categories
 instead of a blend matrix.
 }
 \examples{
-\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 df <- data.frame(
   UMAP_1 = c(-1, 0, 1, 2),
   UMAP_2 = c(0, 1, 0, -1),
@@ -99,5 +98,5 @@ blended <- feature_blend(
 )
 names(blended)
 blended$data
-\dontshow{\}) # examplesIf}
+
 }

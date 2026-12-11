@@ -10,7 +10,7 @@ name: conda
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "r4.5" ]
   pull_request:
     types:
       - opened
@@ -38,6 +38,11 @@ jobs:
           echo "BRANCH=${GITHUB_REF##*/}" >> $GITHUB_ENV
           echo "WORKDIR=$(pwd)" >> $GITHUB_ENV
           echo "VERSION=$( cat DESCRIPTION | grep Version | awk '{print $2}')" >> $GITHUB_ENV
+
+      - name: Install checkbashisms
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y devscripts
 
       - name: install miniforge
         run: |
