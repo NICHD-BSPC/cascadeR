@@ -35,8 +35,11 @@ A Seurat object.
 ## Examples
 
 ``` r
-if (FALSE) { # interactive()
 obj <- make_example_seurat_object()
 obj
-}
+#> An object of class Seurat 
+#> 4 features across 8 samples within 1 assay 
+#> Active assay: RNA (4 features, 0 variable features)
+#>  2 layers present: counts, data
+#>  1 dimensional reduction calculated: umap
 ```

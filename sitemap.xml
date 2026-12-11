@@ -8,11 +8,12 @@
 <url><loc>https://nichd-bspc.github.io/cascadeR/authors.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/index.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/news/index.html</loc></url>
-<url><loc>https://nichd-bspc.github.io/cascadeR/reference/BlendExpression2.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/BlendMap2.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/BuildClusterTree2.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/PseudoBulkExpression2.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/add_cascade_analysis.html</loc></url>
+<url><loc>https://nichd-bspc.github.io/cascadeR/reference/anndata_pbmc_small.html</loc></url>
+<url><loc>https://nichd-bspc.github.io/cascadeR/reference/cascadeR-package.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/check_user_access.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/clustreemod.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/clustsummarymod.html</loc></url>
@@ -40,7 +41,6 @@
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/helpModal.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/helpmod.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/index.html</loc></url>
-<url><loc>https://nichd-bspc.github.io/cascadeR/reference/install_cascade.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/linemod.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/make_example_seurat_object.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/markerpltmod.html</loc></url>
@@ -60,7 +60,6 @@
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/summarymod.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/umap_ly.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/violin2.html</loc></url>
-<url><loc>https://nichd-bspc.github.io/cascadeR/reference/violin_ly.html</loc></url>
 <url><loc>https://nichd-bspc.github.io/cascadeR/reference/violinmod.html</loc></url>
 </urlset>
 

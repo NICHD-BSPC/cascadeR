@@ -38,7 +38,7 @@ user_group: one element vector data_area: vector of data areas
 # save access details to file
 home <- Sys.getenv('HOME')
 
-# create carnation data area if it doesn't exist
+# create cascade data area if it doesn't exist
 cascade_home <- file.path(home, 'cascade/data')
 if(!dir.exists(cascade_home)) dir.create(cascade_home)
 #> Warning: cannot create dir '/home/runner/cascade/data', reason 'No such file or directory'

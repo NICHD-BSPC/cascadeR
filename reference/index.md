@@ -2,8 +2,6 @@
 
 ## All functions
 
-- [`BlendExpression2()`](https://nichd-bspc.github.io/cascadeR/reference/BlendExpression2.md)
-  : Generalized version of Seurat:::BlendExpression
 - [`BlendMap2()`](https://nichd-bspc.github.io/cascadeR/reference/BlendMap2.md)
   : Interactive blend map plot
 - [`BuildClusterTree2()`](https://nichd-bspc.github.io/cascadeR/reference/BuildClusterTree2.md)
@@ -12,6 +10,9 @@
   : Get pseudobulk expression from anndata object
 - [`add_cascade_analysis()`](https://nichd-bspc.github.io/cascadeR/reference/add_cascade_analysis.md)
   : Add new cascade analysis
+- [`anndata_pbmc_small`](https://nichd-bspc.github.io/cascadeR/reference/anndata_pbmc_small.md)
+  [`anndata_pbmc_small.h5ad`](https://nichd-bspc.github.io/cascadeR/reference/anndata_pbmc_small.md)
+  : Small PBMC dataset in AnnData format
 - [`check_user_access()`](https://nichd-bspc.github.io/cascadeR/reference/check_user_access.md)
   : Get data areas a user has access to
 - [`clustreeUI()`](https://nichd-bspc.github.io/cascadeR/reference/clustreemod.md)
@@ -74,8 +75,6 @@
 - [`helpButtonUI()`](https://nichd-bspc.github.io/cascadeR/reference/helpmod.md)
   [`helpButtonServer()`](https://nichd-bspc.github.io/cascadeR/reference/helpmod.md)
   : Help button module
-- [`install_cascade()`](https://nichd-bspc.github.io/cascadeR/reference/install_cascade.md)
-  : Create cascade python environment
 - [`linePlotUI()`](https://nichd-bspc.github.io/cascadeR/reference/linemod.md)
   [`linePlotServer()`](https://nichd-bspc.github.io/cascadeR/reference/linemod.md)
   : Line plot module
@@ -124,8 +123,6 @@
   : Interactive umap plot
 - [`violin2()`](https://nichd-bspc.github.io/cascadeR/reference/violin2.md)
   : Violin plot
-- [`violin_ly()`](https://nichd-bspc.github.io/cascadeR/reference/violin_ly.md)
-  : Interactive violin plot
 - [`violinUI()`](https://nichd-bspc.github.io/cascadeR/reference/violinmod.md)
   [`violinServer()`](https://nichd-bspc.github.io/cascadeR/reference/violinmod.md)
   : Violin plot module

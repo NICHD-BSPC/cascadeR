@@ -125,7 +125,6 @@ list with plot data and plotly handle
 ## Examples
 
 ``` r
-if (FALSE) { # interactive()
 df <- data.frame(
   UMAP_1 = c(-1, 0, 1, 2),
   UMAP_2 = c(0, 1, 0, -1),
@@ -142,6 +141,11 @@ blended <- feature_blend(
   n = 10
 )
 names(blended)
+#> [1] "plot" "data"
 blended$data
-}
+#>   UMAP_1 UMAP_2 GeneA GeneB      color
+#> 1     -1      0     0     0    neither
+#> 2      0      1     5     0    neither
+#> 3      1      0     0     8 GeneB only
+#> 4      2     -1    10    10       both
 ```

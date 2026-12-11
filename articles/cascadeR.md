@@ -2,13 +2,54 @@
 
 Abstract
 
-`cascadeR` is an interactive & modular Shiny app that simplifies and
-transforms complex single-cell RNA-Seq and spatial transcriptomics data
-using numerous interactive features. Designed for both computational and
-experimental biologists, `cascadeR` supports both R and python
-ecosystems, making data exploration and accessible, while also providing
-a platform to manage multiple datasets either locally or on a server to
-share with collaborators (package version: 0.99.1).
+`cascadeR` is a modular Shiny app for interactive cross-platform
+exploration of single-cell and spatial transcriptomics data. Designed
+for computational and experimental biologists, it supports preprocessed
+datasets in `Seurat`, `SingleCellExperiment` and `AnnData` objects from
+R and Python workflows. Users can visualize cell populations and gene
+expression in embeddings and spatial views, compare clustering
+resolutions using trees and overlays, and explore cluster-marker,
+conserved-marker and differential-expression tables. A gene scratchpad
+tracks genes of interest across visualization modules, while metadata
+filters, expression filters and interactive cell selections enable
+focused investigation of cell populations. Plots, selected cells and
+filtered tables can be exported for reporting and downstream analysis.
+An integrated project browser organizes multiple datasets and analyses
+for local use or server-based sharing with collaborators (package
+version: 0.99.2).
+
+### Introduction
+
+`cascadeR` is an R package for exploring and sharing single-cell and
+spatial transcriptomics results designed to help computational and
+experimental biologists collaboratively investigate their data.
+
+`cascadeR` works with preprocessed datasets organized into projects and
+analyses, bringing clustering-resolution comparisons and marker-table
+exploration together in one interface. You can use it after a
+Bioconductor analysis to inspect `SingleCellExperiment` objects and
+precomputed results, such as
+*[DESeq2](https://bioconductor.org/packages/3.24/DESeq2)* pseudobulk
+differential-expression tables, then export selected cells or filtered
+tables for further analysis in R. `cascadeR` also supports `Seurat` and
+`AnnData` inputs to let you explore results from both R and Python
+ecosystems in the same app.
+
+A distinctive strength of `cascadeR` is its integrated support for
+comparing analysis results and following up on biological findings.
+Dedicated clustering-resolution trees and embedding overlays help you
+examine how cell groups change across resolutions. Marker tables bring
+cluster, conserved-marker and differential-expression results together,
+with filters for resolution, assay and group. You can choose candidate
+genes from these tables and keep track of them with a shared gene
+scratchpad for use across expression and spatial plots, and combine cell
+selections with metadata and expression filters to investigate
+populations of interest. Finally, `cascadeR` includes a project browser
+to help organize a range of existing analyses without generating a
+separate app for each project.
+
+In this vignette, we prepare small example datasets, organize it for
+`cascadeR`, and explore the main features.
 
 ### Install cascadeR
 
@@ -36,14 +77,14 @@ library(Seurat)
 #> Loading required package: SeuratObject
 #> Loading required package: sp
 #> 'SeuratObject' was built under R 4.6.0 but the current version is
-#> 4.6.1; it is recomended that you reinstall 'SeuratObject' as the ABI
+#> 4.6.2; it is recomended that you reinstall 'SeuratObject' as the ABI
 #> for R may have changed
 #> 
 #> Attaching package: 'SeuratObject'
 #> The following objects are masked from 'package:base':
 #> 
 #>     intersect, t
-#> v5.6 adds significant improvements in speed and efficiency, particularly for large datasets.
+#> v6.0 adds significant improvements in speed and efficiency, particularly for large datasets.
 #> For more information, see https://satijalab.org/seurat/articles/announcements.
 
 data("pbmc_small", package="SeuratObject")
@@ -177,12 +218,41 @@ marker_df <- rbind(df, df2)
 
 ### Save results
 
-Next, we save our results.
+Next, we save our results in a temporary directory.
 
 ``` r
 
-saveRDS(pbmc_small, 'seurat_pbmc_small.Rds', compress=FALSE)
-write.table(marker_df, 'allmarkers_combined.tsv', sep='\t', row.names=FALSE, quote=FALSE)
+example_dir <- tempfile('cascader-')
+dir.create(example_dir)
+obj_path <- file.path(example_dir, 'seurat_pbmc_small.Rds')
+marker_path <- file.path(example_dir, 'allmarkers_combined.tsv')
+
+saveRDS(pbmc_small, obj_path, compress=FALSE)
+write.table(marker_df, marker_path, sep='\t', row.names=FALSE, quote=FALSE)
+```
+
+We will also save a `SingleCellExperiment` version of the same object.
+
+``` r
+
+sce <- Seurat::as.SingleCellExperiment(pbmc_small)
+sce_obj_path <- file.path(example_dir, 'sce_pbmc_small.Rds')
+saveRDS(sce, sce_obj_path, compress=FALSE)
+```
+
+For the `AnnData` example, we use a prebuilt `.h5ad` version of
+`pbmc_small` included with `cascadeR`. It contains normalized expression
+in `X`, raw counts in the `counts` layer, cell and gene metadata,
+variable-gene flags, and the PCA and t-SNE embeddings. Using the bundled
+file avoids setting up Python while building this vignette. The
+generation script is included in `scripts/generate_pbmc_small_h5ad.R` in
+the installed package.
+
+``` r
+
+anndata_obj_path <- system.file(
+  'extdata', 'anndata_pbmc_small.h5ad', package='cascadeR', mustWork=TRUE
+)
 ```
 
 ### First Run
@@ -194,18 +264,13 @@ Load the `cascadeR` package.
 library(cascadeR)
 ```
 
-CascadeR allows you to download interactive plots as PDF. To use this
-functionality you need to install some required Python dependencies:
+After completing Data Organization below, run the app. The launch
+examples set `CASCADE_ACCESS_YAML` for this R session so the app saves
+its access settings in the temporary workspace.
 
 ``` r
 
-install_cascade()  # Installs plotly and kaleido for PDF export
-```
-
-Now, run the app:
-
-``` r
-
+Sys.setenv(CASCADE_ACCESS_YAML=example_dir)
 run_cascade()
 ```
 
@@ -214,6 +279,7 @@ forwarding, specify `port` within a list of options.
 
 ``` r
 
+Sys.setenv(CASCADE_ACCESS_YAML=example_dir)
 run_cascade(options=list(port=12345, launch.browser=FALSE))
 ```
 
@@ -222,15 +288,21 @@ Then access cascadeR by opening the URL: `http://127.0.0.1:12345`
 ### Data Organization
 
 Next, we organize the data in a directory structure that `cascadeR` can
-easily navigate, e.g. in a folder `cascader/data` in your home
-directory. You can think of this as your “CascadeR projects” space and
-it should look something like this:
+easily navigate, in a `data` folder inside the temporary workspace. You
+can think of this as your “CascadeR projects” space and it should look
+something like this:
 
 ``` bash
-~/cascader/data/
+data/
   └─ my-project
-     └─ pbmc_small
-        ├─ clustered.Rds
+     ├─ pbmc_small
+     │  ├─ seurat_pbmc_small.Rds
+     │  └─ allmarkers.tsv
+     ├─ pbmc_small_sce
+     │  ├─ sce_pbmc_small.Rds
+     │  └─ allmarkers.tsv
+     └─ pbmc_small_anndata
+        ├─ anndata_pbmc_small.h5ad
         └─ allmarkers.tsv
 ```
 
@@ -249,7 +321,7 @@ Two things to note:
   - Pre-processed single-cell/spatial object
 
     - `.Rds` (*[Seurat](https://CRAN.R-project.org/package=Seurat)* or
-      *[SingleCellExperiment](https://bioconductor.org/packages/3.23/SingleCellExperiment)*)
+      *[SingleCellExperiment](https://bioconductor.org/packages/3.24/SingleCellExperiment)*)
     - `.h5ad` (*[anndata](https://CRAN.R-project.org/package=anndata)*)
 
   - Marker tables: Three types of marker tables are supported (`.tsv` or
@@ -270,7 +342,7 @@ Two things to note:
       from pseudo-bulk analysis.
 
       - Output from Seurat’s `FindMarkers` or pseudo-bulk analysis from
-        *[DESeq2](https://bioconductor.org/packages/3.23/DESeq2)* are
+        *[DESeq2](https://bioconductor.org/packages/3.24/DESeq2)* are
         supported.
       - Filenames must contain the string *demarkers*.
 
@@ -290,7 +362,8 @@ So, first we create a data directory for `cascadeR`.
 
 ``` r
 
-dir.create('~/cascader/data', recursive=TRUE)
+data_dir <- file.path(example_dir, 'data')
+dir.create(data_dir)
 ```
 
 Next, we run `add_cascade_analysis` with the RDS file and marker table
@@ -300,53 +373,112 @@ run - to actually run them, we use `execute = TRUE`.
 ``` r
 
 add_cascade_analysis(
-  obj_path='seurat_pbmc_small.Rds',
-  data_dir='~/cascader/data',
+  obj_path=obj_path,
+  data_dir=data_dir,
   project='my-project',
   analysis='pbmc_small',
-  cluster_markers='allmarkers_combined.tsv',
+  cluster_markers=marker_path,
   execute=TRUE,
   overwrite=TRUE
 )
 #> 
-#> - Data directory:"~/cascader/data" already exists
+#> - Data directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data" already exists
 #> 
-#> - Project directory:"~/cascader/data/my-project" does not exist. Creating it
+#> - Project directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project" does not exist. Creating it
 #> 
-#> mkdir -p ~/cascader/data/my-project
-#> - Analysis directory "~/cascader/data/my-project/pbmc_small" does not exist, creating it
+#> mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project
+#> - Analysis directory "/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small" does not exist, creating it
 #> 
-#> mkdir -p ~/cascader/data/my-project/pbmc_small
+#> mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small
 #> Setting up project:
-#> ln -s /home/runner/work/cascadeR/cascadeR/vignettes/seurat_pbmc_small.Rds ~/cascader/data/my-project/pbmc_small/seurat_pbmc_small.Rds
-#> ln -s /home/runner/work/cascadeR/cascadeR/vignettes/allmarkers_combined.tsv ~/cascader/data/my-project/pbmc_small/allmarkers.tsv
+#> ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/seurat_pbmc_small.Rds /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small/seurat_pbmc_small.Rds
+#> ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/allmarkers_combined.tsv /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small/allmarkers.tsv
 #> 
-#> All done! Remember to add "~/cascader/data" to Cascade data areas to view new analysis
+#> All done! Remember to add "/tmp/RtmpyXPlS0/cascader-277333778c11/data" to Cascade data areas to view new analysis
+```
+
+Do the same thing with the `SingleCellExperiment` dataset. Since it
+contains the same cells and expression values, we reuse the marker table
+calculated above.
+
+``` r
+
+add_cascade_analysis(
+  obj_path=sce_obj_path,
+  data_dir=data_dir,
+  project='my-project',
+  analysis='pbmc_small_sce',
+  cluster_markers=marker_path,
+  execute=TRUE,
+  overwrite=TRUE
+)
+#> 
+#> - Data directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data" already exists
+#> 
+#> - Project directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project" already exists
+#> - Analysis directory "/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce" does not exist, creating it
+#> 
+#> mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce
+#> Setting up project:
+#> ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/sce_pbmc_small.Rds /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce/sce_pbmc_small.Rds
+#> ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/allmarkers_combined.tsv /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce/allmarkers.tsv
+#> 
+#> All done! Remember to add "/tmp/RtmpyXPlS0/cascader-277333778c11/data" to Cascade data areas to view new analysis
+```
+
+Finally, add the `AnnData` dataset.
+
+``` r
+
+add_cascade_analysis(
+  obj_path=anndata_obj_path,
+  data_dir=data_dir,
+  project='my-project',
+  analysis='pbmc_small_anndata',
+  cluster_markers=marker_path,
+  execute=TRUE,
+  overwrite=TRUE
+)
+#> 
+#> - Data directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data" already exists
+#> 
+#> - Project directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project" already exists
+#> - Analysis directory "/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata" does not exist, creating it
+#> 
+#> mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata
+#> Setting up project:
+#> ln -s /home/runner/work/_temp/Library/cascadeR/extdata/anndata_pbmc_small.h5ad /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata/anndata_pbmc_small.h5ad
+#> ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/allmarkers_combined.tsv /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata/allmarkers.tsv
+#> 
+#> All done! Remember to add "/tmp/RtmpyXPlS0/cascader-277333778c11/data" to Cascade data areas to view new analysis
 ```
 
 ### Initial setup
 
 The first time you run cascadeR, you will be asked to specify where your
-data is located with a modal dialog. Enter the folder where you saved
-the RDS file, `~/cascader/data`, then click ‘OK’.
+data is located with a modal dialog. Enter the path stored in
+`data_dir`, then click ‘OK’.
 
 ![](images/01_first_run.png)
 
 Now cascadeR will automatically refresh and you will see
-`data/my-project` in the “Available Projects” menu, and `pbmc_small` in
-the “Available Datasets”. You can click on the table directly or choose
-from the dropdown menu to select the dataset. Now click ‘Go’ to load the
-data.
+`data/my-project` in the “Available Projects” menu, and in a project
+table. Clicking on the project name in the project table will open up a
+second analysis table listing `pbmc_small`, `pbmc_small_sce` and
+`pbmc_small_anndata` as available datasets. These will also be listed in
+the “Available Datasets” menu. Click on the analysis table or choose
+from the “Available Datasets” dropdown menu to select the
+`SingleCellExperiment` dataset. Then click ‘Go’ to load the data.
 
 ![](images/02_pre_load.png)
 
-Now carnation will load the pbmc data and switch to the “Summary” tab.
+Now cascadeR will load the data and switch to the “Summary” tab.
 
 ### General layout
 
 The interface of CascadeR consists of a clean tabbed layout to organize
 various modules, a main central panel for content, a sidebar containing
-varoious settings and ‘Gene scratchpad’ buttons and a “Take a tour”
+various settings and ‘Gene scratchpad’ buttons and a “Take a tour”
 button at the top for a quick visual introduction.
 
 ![](images/03_layout.png)
@@ -381,6 +513,8 @@ single-cell datasets.
 - Custom filters can be created for cells based on metadata, gene
   expression or cell selection and saved throughout a session.
 - All plots can be saved to PDF and marker tables downloaded to TSVs.
+- Support for on-disk `.h5ad` data and configurable downsampling
+  controls enables local exploration of large datasets.
 
 For multi-user environments, CascadeR also supports authentication using
 *[shinymanager](https://CRAN.R-project.org/package=shinymanager)*. First
@@ -397,9 +531,10 @@ credentials <- data.frame(
 )
 
 # Initialize the database
+credentials_path <- file.path(example_dir, 'credentials.sqlite')
 shinymanager::create_db(
   credentials_data = credentials,
-  sqlite_path = 'credentials.sqlite',
+  sqlite_path = credentials_path,
   passphrase = 'admin_passphrase'
 )
 ```
@@ -408,8 +543,11 @@ Then, supply these credentials when running the app:
 
 ``` r
 
-# Run with authentication
-run_cascade(credentials='credentials.sqlite', passphrase='admin_passphrase')
+# Run with authentication and separate access settings
+auth_dir <- file.path(example_dir, 'access-auth')
+dir.create(auth_dir, showWarnings=FALSE)
+Sys.setenv(CASCADE_ACCESS_YAML=auth_dir)
+run_cascade(credentials=credentials_path, passphrase='admin_passphrase')
 ```
 
 ### Summary
@@ -423,44 +561,44 @@ dimensional reductions, spatial coordinates, metadata summaries,
 clustering-resolution comparisons, marker tables, and gene-expression
 visualizations.
 
-`cascadeR` focuses on interactivity and interoperability. Users can
-choose cells directly from interactive embedding or spatial plots,
-convert those selections into reusable filters, combine them with
-filters based on metadata or gene expression, and export the selected
-cells for downstream analysis. Similarly, genes selected from marker
-tables can be added to a session-level gene scratchpad and reused across
-feature, co-expression, dot, violin, scatter, and spatial plots. Its
-marker-table workflow is designed to work with outputs from common R and
-Python analysis pipelines, including cluster markers, conserved markers,
-and differential expression or pseudo-bulk results. Support for on-disk
-`.h5ad` data format and configurable downsampling controls enable
-exploration of large datasets locally. In addition, app defaults are
-easily configurable using local configuration files allowing easy
-customization of app behavior. All these interactive features combined
-with optional `shinymanager` authentication makes `cascadeR` useful both
-for local exploratory analysis and for centrally hosted data sharing
-with experimental collaborators.
+`cascadeR` adds to the Bioconductor single-cell ecosystem providing a
+sophisticated interactive tool that makes it easier to ask complex
+questions of processed single-cell/spatial transcriptomics data and
+accelerate the process of scientific discovery for biologists and
+computational scientists alike. Other tools with comparable
+functionality include
+[CELLxGENE](https://github.com/chanzuckerberg/cellxgene) that provides
+advanced population exploration and annotation capabilities,
+[ShinyCell](https://github.com/SGDDNB/ShinyCell) that allows shareable
+app generation and *[iSEE](https://bioconductor.org/packages/3.24/iSEE)*
+that offers a configurable panel framework. However, `cascadeR`’s
+combination of thoughtful features, cross-platform interoperability,
+marker table browsing, cell selection & filtering and in-built user and
+project management makes it a great choice as a sharing platform in a
+collaborative environment.
 
 Future development will focus on improving scalability and
 interoperability, including support for HDF5-backed
 `SingleCellExperiment` objects, integration with
-*[igvShiny](https://bioconductor.org/packages/3.23/igvShiny)* to support
+*[igvShiny](https://bioconductor.org/packages/3.24/igvShiny)* to support
 linked multiome data exploration, migration of AnnData interchange
 workflows to `r BiocStyle::Biocpkg('anndataR')`, and additional
-performance improvements for large datasets.
+performance improvements for large datasets. Planned usability
+improvements include local configuration files for customizing app
+defaults and a bookmarking feature to save analysis state.
 
 ## sessionInfo
 
 ``` r
 
 sessionInfo()
-#> R version 4.6.1 (2026-06-24)
+#> R version 4.6.2 (2026-10-29)
 #> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 24.04.5 LTS
+#> Running under: Ubuntu 26.04.1 LTS
 #> 
 #> Matrix products: default
 #> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
 #> 
 #> locale:
 #>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
@@ -475,95 +613,87 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] cascadeR_0.99.1    Seurat_5.6.0       SeuratObject_5.4.0 sp_2.2-4          
+#> [1] cascadeR_0.99.2    Seurat_6.0.1       SeuratObject_5.4.0 sp_2.2-4          
 #> [5] BiocStyle_2.40.0  
 #> 
 #> loaded via a namespace (and not attached):
 #>   [1] RcppAnnoy_0.0.23            shinythemes_1.2.0          
-#>   [3] splines_4.6.1               later_1.4.8                
-#>   [5] R.oo_1.27.1                 tibble_3.3.1               
-#>   [7] polyclip_1.10-7             fastDummies_1.7.6          
-#>   [9] shinymanager_1.1.0          lifecycle_1.0.5            
-#>  [11] rprojroot_2.1.1             globals_0.20.0             
-#>  [13] lattice_0.22-9              MASS_7.3-65                
-#>  [15] magrittr_2.0.5              plotly_4.12.1              
-#>  [17] sass_0.4.10                 rmarkdown_2.32             
-#>  [19] jquerylib_0.1.4             yaml_2.3.12                
-#>  [21] shinyBS_0.65.0              httpuv_1.6.17              
-#>  [23] otel_0.2.0                  sctransform_0.4.3          
-#>  [25] askpass_1.2.1               spam_2.11-4                
-#>  [27] spatstat.sparse_3.2-0       reticulate_1.47.0          
-#>  [29] DBI_1.3.0                   cowplot_1.2.0              
-#>  [31] pbapply_1.7-5               RColorBrewer_1.1-3         
-#>  [33] abind_1.4-8                 Rtsne_0.17                 
-#>  [35] GenomicRanges_1.64.0        R.utils_2.13.0             
-#>  [37] purrr_1.2.2                 ggraph_2.2.2               
-#>  [39] BiocGenerics_0.58.1         tweenr_2.0.3               
-#>  [41] IRanges_2.46.0              S4Vectors_0.50.3           
-#>  [43] ggrepel_0.9.8               irlba_2.4.1                
-#>  [45] listenv_1.1.0               spatstat.utils_3.2-5       
-#>  [47] goftest_1.2-3               RSpectra_0.16-2            
-#>  [49] spatstat.random_3.5-2       fitdistrplus_1.2-6         
-#>  [51] parallelly_1.48.0           pkgdown_2.2.1              
-#>  [53] codetools_0.2-20            DelayedArray_0.38.2        
-#>  [55] DT_0.34.0                   ggforce_0.5.0              
-#>  [57] tidyselect_1.2.1            farver_2.1.2               
-#>  [59] viridis_0.6.5               shinyWidgets_0.9.1         
-#>  [61] matrixStats_1.5.0           stats4_4.6.1               
-#>  [63] spatstat.explore_3.8-3      Seqinfo_1.2.0              
-#>  [65] jsonlite_2.0.0              tidygraph_1.3.1            
-#>  [67] progressr_1.1.0             ggridges_0.5.7             
-#>  [69] survival_3.8-6              systemfonts_1.3.2          
-#>  [71] tools_4.6.1                 ragg_1.5.2                 
-#>  [73] ica_1.0-3                   Rcpp_1.1.2                 
-#>  [75] glue_1.8.1                  gridExtra_2.3.1            
-#>  [77] SparseArray_1.12.3          xfun_0.62                  
-#>  [79] MatrixGenerics_1.24.0       dplyr_1.2.1                
-#>  [81] withr_3.0.3                 BiocManager_1.30.27        
-#>  [83] fastmap_1.2.0               clustree_0.5.1             
-#>  [85] openssl_2.4.2               shinyjs_2.1.1              
-#>  [87] digest_0.6.39               R6_2.6.1                   
-#>  [89] mime_0.13                   textshaping_1.0.5          
-#>  [91] colorspace_2.1-4            scattermore_1.2            
-#>  [93] tensor_1.5.1                RSQLite_3.53.3             
-#>  [95] spatstat.data_3.1-9         anndata_0.8.0              
-#>  [97] R.methodsS3_1.8.2           UpSetR_1.4.1               
-#>  [99] tidyr_1.3.2                 generics_0.1.4             
-#> [101] data.table_1.18.6.1         graphlayouts_1.2.5         
-#> [103] httr_1.4.9                  htmlwidgets_1.6.4          
-#> [105] S4Arrays_1.12.1             uwot_0.2.5                 
-#> [107] pkgconfig_2.0.3             gtable_0.3.6               
-#> [109] blob_1.3.0                  lmtest_0.9-40              
-#> [111] S7_0.2.2                    SingleCellExperiment_1.34.0
-#> [113] XVector_0.52.0              htmltools_0.5.9            
-#> [115] dotCall64_1.2               bookdown_0.48              
-#> [117] rintrojs_0.3.4              scales_1.4.0               
-#> [119] Biobase_2.72.0              png_0.1-9                  
-#> [121] spatstat.univar_3.2-0       knitr_1.52                 
-#> [123] tzdb_0.5.0                  reshape2_1.4.5             
-#> [125] nlme_3.1-169                cachem_1.1.0               
-#> [127] zoo_1.9-1                   stringr_1.6.0              
-#> [129] KernSmooth_2.23-26          shinycssloaders_1.1.0      
-#> [131] parallel_4.6.1              miniUI_0.1.2               
-#> [133] desc_1.4.3                  pillar_1.11.1              
-#> [135] grid_4.6.1                  vctrs_0.7.3                
-#> [137] RANN_2.6.3                  promises_1.5.0             
-#> [139] billboarder_0.5.2           xtable_1.8-8               
-#> [141] cluster_2.1.8.2             evaluate_1.0.5             
-#> [143] readr_2.2.0                 cli_3.6.6                  
-#> [145] compiler_4.6.1              rlang_1.3.0                
-#> [147] sortable_0.6.0              future.apply_1.21.0        
-#> [149] labeling_0.4.3              plyr_1.8.9                 
-#> [151] fs_2.1.0                    stringi_1.8.9              
-#> [153] viridisLite_0.4.3           deldir_2.0-4               
-#> [155] assertthat_0.2.1            spatstat.geom_3.8-3        
-#> [157] Matrix_1.7-5                RcppHNSW_0.7.0             
-#> [159] scrypt_0.1.6                hms_1.1.4                  
-#> [161] patchwork_1.3.2             bit64_4.8.6                
-#> [163] future_1.80.0               learnr_0.11.6              
-#> [165] ggplot2_4.0.3               shiny_1.14.0               
-#> [167] SummarizedExperiment_1.42.0 ROCR_1.0-12                
-#> [169] igraph_2.3.4                memoise_2.0.1              
-#> [171] bslib_0.12.0                bit_4.6.0                  
-#> [173] ape_5.8-1
+#>   [3] later_1.4.8                 tibble_3.3.1               
+#>   [5] R.oo_1.27.1                 polyclip_1.10-7            
+#>   [7] fastDummies_1.7.6           shinymanager_1.2.0         
+#>   [9] lifecycle_1.0.5             rprojroot_2.1.1            
+#>  [11] globals_0.20.0              lattice_0.23-1             
+#>  [13] MASS_7.3-66                 magrittr_2.0.5             
+#>  [15] plotly_4.12.1               sass_0.5.0                 
+#>  [17] rmarkdown_2.32              jquerylib_0.1.4            
+#>  [19] yaml_2.3.12                 shinyBS_0.65.0             
+#>  [21] httpuv_1.6.17               otel_0.3.0                 
+#>  [23] sctransform_0.4.3           askpass_1.2.1              
+#>  [25] spam_2.11-4                 reticulate_1.47.0          
+#>  [27] cowplot_1.2.0               pbapply_1.7-5              
+#>  [29] DBI_1.4.0                   RColorBrewer_1.1-3         
+#>  [31] abind_1.4-8                 Rtsne_0.17                 
+#>  [33] GenomicRanges_1.64.0        purrr_1.2.2                
+#>  [35] R.utils_2.13.0              ggraph_2.2.2               
+#>  [37] BiocGenerics_0.58.1         tweenr_2.0.3               
+#>  [39] IRanges_2.46.0              S4Vectors_0.50.3           
+#>  [41] ggrepel_0.9.8               irlba_2.4.1                
+#>  [43] listenv_1.1.0               RSpectra_0.16-2            
+#>  [45] parallelly_1.50.0           pkgdown_2.2.1              
+#>  [47] codetools_0.2-20            DelayedArray_0.38.2        
+#>  [49] DT_0.34.0                   ggforce_0.6.0              
+#>  [51] tidyselect_1.2.1            farver_2.1.2               
+#>  [53] viridis_0.6.5               shinyWidgets_0.9.1         
+#>  [55] matrixStats_1.5.0           stats4_4.6.2               
+#>  [57] Seqinfo_1.2.0               jsonlite_2.0.0             
+#>  [59] tidygraph_1.3.1             progressr_1.1.0            
+#>  [61] ggridges_0.5.7              systemfonts_1.3.6          
+#>  [63] tools_4.6.2                 ragg_1.6.0                 
+#>  [65] ica_1.0-3                   Rcpp_1.1.2                 
+#>  [67] glue_1.8.1                  gridExtra_2.3.1            
+#>  [69] SparseArray_1.12.3          xfun_0.63                  
+#>  [71] MatrixGenerics_1.24.0       dplyr_1.2.1                
+#>  [73] withr_3.0.3                 BiocManager_1.30.27        
+#>  [75] fastmap_1.2.0               clustree_0.5.1             
+#>  [77] openssl_3.0.0               shinyjs_2.1.1              
+#>  [79] digest_0.6.39               R6_2.6.1                   
+#>  [81] mime_0.13                   textshaping_1.1.0          
+#>  [83] colorspace_2.1-4            scattermore_1.2            
+#>  [85] anndata_0.8.0               RSQLite_3.54.1             
+#>  [87] R.methodsS3_1.8.2           UpSetR_1.4.1               
+#>  [89] tidyr_1.3.2                 generics_0.1.4             
+#>  [91] pls_2.9-0                   data.table_1.18.6.1        
+#>  [93] graphlayouts_1.3.0          httr_1.4.9                 
+#>  [95] htmlwidgets_1.6.4           S4Arrays_1.12.1            
+#>  [97] uwot_0.2.5                  pkgconfig_2.0.3            
+#>  [99] gtable_0.3.6                blob_1.3.0                 
+#> [101] S7_1.0.1                    SingleCellExperiment_1.34.0
+#> [103] XVector_0.52.0              htmltools_0.5.9            
+#> [105] dotCall64_1.2               bookdown_0.48              
+#> [107] rintrojs_0.3.4              scales_1.4.0               
+#> [109] Biobase_2.72.0              png_0.1-9                  
+#> [111] knitr_1.52                  tzdb_0.5.0                 
+#> [113] reshape2_1.4.5              nlme_3.1-171               
+#> [115] cachem_1.1.0                stringr_1.6.0              
+#> [117] KernSmooth_2.23-27          parallel_4.6.2             
+#> [119] shinycssloaders_1.1.0       desc_1.4.3                 
+#> [121] pillar_1.11.1               grid_4.6.2                 
+#> [123] vctrs_0.7.4                 RANN_2.6.3                 
+#> [125] promises_1.5.0              billboarder_0.5.2          
+#> [127] xtable_1.8-8                cluster_2.1.8.3            
+#> [129] evaluate_1.0.5              readr_2.2.0                
+#> [131] cli_3.6.6                   compiler_4.6.2             
+#> [133] rlang_1.3.0                 sortable_0.6.0             
+#> [135] future.apply_1.21.0         labeling_0.4.3             
+#> [137] plyr_1.8.9                  fs_2.1.0                   
+#> [139] stringi_1.8.9               viridisLite_0.4.3          
+#> [141] assertthat_0.2.1            Matrix_1.7-6               
+#> [143] RcppHNSW_0.7.0              scrypt_0.1.6               
+#> [145] hms_1.1.4                   patchwork_1.3.2            
+#> [147] bit64_4.8.6                 future_1.83.0              
+#> [149] ggplot2_4.0.5               learnr_0.11.6              
+#> [151] shiny_1.16.0                SummarizedExperiment_1.42.0
+#> [153] igraph_2.3.4                memoise_2.0.1              
+#> [155] bslib_0.12.0                bit_4.6.0                  
+#> [157] ape_5.8-1
 ```

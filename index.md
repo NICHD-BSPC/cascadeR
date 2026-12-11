@@ -161,7 +161,6 @@ First, load the library and install required Python dependencies:
 ``` r
 
 library(cascadeR)
-install_cascade()  # Installs plotly and kaleido for interactive plots
 run_cascade()      # Launch the app!
 ```
 
