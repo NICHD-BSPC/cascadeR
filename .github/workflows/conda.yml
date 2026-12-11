@@ -106,13 +106,13 @@ jobs:
           # make env one above WORKDIR
           conda env create -p ../env --file requirements-pinned.yaml
 
-      - name: remotes install
-        run: |
-          source "${HOME}/conda/etc/profile.d/conda.sh"
-          conda activate ../env
+      #- name: remotes install
+      #  run: |
+      #    source "${HOME}/conda/etc/profile.d/conda.sh"
+      #    conda activate ../env
 
-          Rscript -e "setRepositories(ind=1:5); remotes::install_github('NICHD-BSPC/cascadeR', upgrade='never')"
-          Rscript -e "library(cascadeR)"
+      #    Rscript -e "setRepositories(ind=1:5); remotes::install_github('NICHD-BSPC/cascadeR', upgrade='never')"
+      #    Rscript -e "library(cascadeR)"
 
 
 
