@@ -167,13 +167,25 @@ saveRDS(pbmc_small, obj_path, compress=FALSE)
 write.table(marker_df, marker_path, sep='\t', row.names=FALSE, quote=FALSE)
 ```
 
-We will also save the a `SingleCellExperiment` version of the same object
-to demonstrate.
+We will also save a `SingleCellExperiment` version of the same object.
 
 ```{r save_sce}
 sce <- Seurat::as.SingleCellExperiment(pbmc_small)
 sce_obj_path <- file.path(example_dir, 'sce_pbmc_small.Rds')
 saveRDS(sce, sce_obj_path, compress=FALSE)
+```
+
+For the `AnnData` example, we use a prebuilt `.h5ad` version of `pbmc_small`
+included with `cascadeR`. It contains normalized expression in `X`, raw counts
+in the `counts` layer, cell and gene metadata, variable-gene flags, and the PCA
+and t-SNE embeddings. Using the bundled file avoids setting up Python while
+building this vignette. The generation script is included in
+`scripts/generate_pbmc_small_h5ad.R` in the installed package.
+
+```{r anndata_example}
+anndata_obj_path <- system.file(
+  'extdata', 'anndata_pbmc_small.h5ad', package='cascadeR', mustWork=TRUE
+)
 ```
 
 ## First Run
@@ -216,8 +228,11 @@ data/
      ├─ pbmc_small
      │  ├─ seurat_pbmc_small.Rds
      │  └─ allmarkers.tsv
-     └─ pbmc_small_sce
-        ├─ sce_pbmc_small.Rds
+     ├─ pbmc_small_sce
+     │  ├─ sce_pbmc_small.Rds
+     │  └─ allmarkers.tsv
+     └─ pbmc_small_anndata
+        ├─ anndata_pbmc_small.h5ad
         └─ allmarkers.tsv
 
 ```
@@ -292,7 +307,9 @@ add_cascade_analysis(
 )
 ```
 
-Finally, do the same thing with the `SingleCellExperiment` dataset.
+Do the same thing with the `SingleCellExperiment` dataset. Since it contains
+the same cells and expression values, we reuse the marker table calculated
+above.
 
 ```{r add_sce_analysis}
 add_cascade_analysis(
@@ -306,7 +323,19 @@ add_cascade_analysis(
 )
 ```
 
+Finally, add the `AnnData` dataset.
 
+```{r add_anndata_analysis}
+add_cascade_analysis(
+  obj_path=anndata_obj_path,
+  data_dir=data_dir,
+  project='my-project',
+  analysis='pbmc_small_anndata',
+  cluster_markers=marker_path,
+  execute=TRUE,
+  overwrite=TRUE
+)
+```
 
 ## Initial setup
 
@@ -319,15 +348,14 @@ click 'OK'.
 Now cascadeR will automatically refresh and you will see `data/my-project` in
 the "Available Projects" menu, and in a project table. Clicking on the project
 name in the project table will open up a second analysis table listing
-`pbmc_small` & `pbmc_small_sce` as available datasets. These will also
-listed in the "Available Datasets" menu. Click on the analysis table
-or choose from the "Available Datasets" dropdown menu to select the dataset.
-Then click 'Go' to load the data.
+`pbmc_small`, `pbmc_small_sce` and `pbmc_small_anndata` as available datasets.
+These will also be listed in the "Available Datasets" menu. Click on the analysis table
+or choose from the "Available Datasets" dropdown menu to select the `SingleCellExperiment`
+dataset. Then click 'Go' to load the data.
 
 ![ ](images/02_pre_load.png){width=600px}
 
-Now cascadeR will load the pbmc `SingleCellExperiment` dataset and
-switch to the "Summary" tab.
+Now cascadeR will load the data and switch to the "Summary" tab.
 
 ## General layout
 
