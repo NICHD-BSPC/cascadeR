@@ -382,19 +382,19 @@ add_cascade_analysis(
   overwrite=TRUE
 )
 #> 
-#> - Data directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data" already exists
+#> - Data directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" already exists
 #> 
-#> - Project directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project" does not exist. Creating it
+#> - Project directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project" does not exist. Creating it
 #> 
-#> mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project
-#> - Analysis directory "/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small" does not exist, creating it
+#> mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project
+#> - Analysis directory "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small" does not exist, creating it
 #> 
-#> mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small
+#> mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small
 #> Setting up project:
-#> ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/seurat_pbmc_small.Rds /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small/seurat_pbmc_small.Rds
-#> ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/allmarkers_combined.tsv /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small/allmarkers.tsv
+#> ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/seurat_pbmc_small.Rds /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small/seurat_pbmc_small.Rds
+#> ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/allmarkers_combined.tsv /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small/allmarkers.tsv
 #> 
-#> All done! Remember to add "/tmp/RtmpyXPlS0/cascader-277333778c11/data" to Cascade data areas to view new analysis
+#> All done! Remember to add "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" to Cascade data areas to view new analysis
 ```
 
 Do the same thing with the `SingleCellExperiment` dataset. Since it
@@ -413,17 +413,17 @@ add_cascade_analysis(
   overwrite=TRUE
 )
 #> 
-#> - Data directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data" already exists
+#> - Data directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" already exists
 #> 
-#> - Project directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project" already exists
-#> - Analysis directory "/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce" does not exist, creating it
+#> - Project directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project" already exists
+#> - Analysis directory "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce" does not exist, creating it
 #> 
-#> mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce
+#> mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce
 #> Setting up project:
-#> ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/sce_pbmc_small.Rds /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce/sce_pbmc_small.Rds
-#> ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/allmarkers_combined.tsv /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce/allmarkers.tsv
+#> ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/sce_pbmc_small.Rds /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce/sce_pbmc_small.Rds
+#> ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/allmarkers_combined.tsv /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce/allmarkers.tsv
 #> 
-#> All done! Remember to add "/tmp/RtmpyXPlS0/cascader-277333778c11/data" to Cascade data areas to view new analysis
+#> All done! Remember to add "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" to Cascade data areas to view new analysis
 ```
 
 Finally, add the `AnnData` dataset.
@@ -440,17 +440,17 @@ add_cascade_analysis(
   overwrite=TRUE
 )
 #> 
-#> - Data directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data" already exists
+#> - Data directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" already exists
 #> 
-#> - Project directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project" already exists
-#> - Analysis directory "/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata" does not exist, creating it
+#> - Project directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project" already exists
+#> - Analysis directory "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata" does not exist, creating it
 #> 
-#> mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata
+#> mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata
 #> Setting up project:
-#> ln -s /home/runner/work/_temp/Library/cascadeR/extdata/anndata_pbmc_small.h5ad /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata/anndata_pbmc_small.h5ad
-#> ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/allmarkers_combined.tsv /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata/allmarkers.tsv
+#> ln -s /home/runner/work/_temp/Library/cascadeR/extdata/anndata_pbmc_small.h5ad /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata/anndata_pbmc_small.h5ad
+#> ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/allmarkers_combined.tsv /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata/allmarkers.tsv
 #> 
-#> All done! Remember to add "/tmp/RtmpyXPlS0/cascader-277333778c11/data" to Cascade data areas to view new analysis
+#> All done! Remember to add "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" to Cascade data areas to view new analysis
 ```
 
 ### Initial setup

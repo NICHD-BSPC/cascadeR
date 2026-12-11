@@ -412,19 +412,19 @@ commands to be run - to actually run them, we use
 <span>  overwrite<span class="op">=</span><span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Data directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data" already exists</span></span>
+<span><span class="co">#&gt; - Data directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" already exists</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Project directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project" does not exist. Creating it</span></span>
+<span><span class="co">#&gt; - Project directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project" does not exist. Creating it</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project</span></span>
-<span><span class="co">#&gt; - Analysis directory "/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small" does not exist, creating it</span></span>
+<span><span class="co">#&gt; mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project</span></span>
+<span><span class="co">#&gt; - Analysis directory "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small" does not exist, creating it</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small</span></span>
+<span><span class="co">#&gt; mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small</span></span>
 <span><span class="co">#&gt; Setting up project:</span></span>
-<span><span class="co">#&gt; ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/seurat_pbmc_small.Rds /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small/seurat_pbmc_small.Rds</span></span>
-<span><span class="co">#&gt; ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/allmarkers_combined.tsv /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small/allmarkers.tsv</span></span>
+<span><span class="co">#&gt; ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/seurat_pbmc_small.Rds /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small/seurat_pbmc_small.Rds</span></span>
+<span><span class="co">#&gt; ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/allmarkers_combined.tsv /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small/allmarkers.tsv</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; All done! Remember to add "/tmp/RtmpyXPlS0/cascader-277333778c11/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
+<span><span class="co">#&gt; All done! Remember to add "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
 <p>Do the same thing with the <code>SingleCellExperiment</code> dataset.
 Since it contains the same cells and expression values, we reuse the
 marker table calculated above.</p>
@@ -439,17 +439,17 @@ marker table calculated above.</p>
 <span>  overwrite<span class="op">=</span><span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Data directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data" already exists</span></span>
+<span><span class="co">#&gt; - Data directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" already exists</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Project directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project" already exists</span></span>
-<span><span class="co">#&gt; - Analysis directory "/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce" does not exist, creating it</span></span>
+<span><span class="co">#&gt; - Project directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project" already exists</span></span>
+<span><span class="co">#&gt; - Analysis directory "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce" does not exist, creating it</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce</span></span>
+<span><span class="co">#&gt; mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce</span></span>
 <span><span class="co">#&gt; Setting up project:</span></span>
-<span><span class="co">#&gt; ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/sce_pbmc_small.Rds /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce/sce_pbmc_small.Rds</span></span>
-<span><span class="co">#&gt; ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/allmarkers_combined.tsv /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_sce/allmarkers.tsv</span></span>
+<span><span class="co">#&gt; ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/sce_pbmc_small.Rds /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce/sce_pbmc_small.Rds</span></span>
+<span><span class="co">#&gt; ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/allmarkers_combined.tsv /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce/allmarkers.tsv</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; All done! Remember to add "/tmp/RtmpyXPlS0/cascader-277333778c11/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
+<span><span class="co">#&gt; All done! Remember to add "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
 <p>Finally, add the <code>AnnData</code> dataset.</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/add_cascade_analysis.html">add_cascade_analysis</a></span><span class="op">(</span></span>
@@ -462,17 +462,17 @@ marker table calculated above.</p>
 <span>  overwrite<span class="op">=</span><span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Data directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data" already exists</span></span>
+<span><span class="co">#&gt; - Data directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" already exists</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Project directory:"/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project" already exists</span></span>
-<span><span class="co">#&gt; - Analysis directory "/tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata" does not exist, creating it</span></span>
+<span><span class="co">#&gt; - Project directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project" already exists</span></span>
+<span><span class="co">#&gt; - Analysis directory "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata" does not exist, creating it</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; mkdir -p /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata</span></span>
+<span><span class="co">#&gt; mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata</span></span>
 <span><span class="co">#&gt; Setting up project:</span></span>
-<span><span class="co">#&gt; ln -s /home/runner/work/_temp/Library/cascadeR/extdata/anndata_pbmc_small.h5ad /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata/anndata_pbmc_small.h5ad</span></span>
-<span><span class="co">#&gt; ln -s /tmp/RtmpyXPlS0/cascader-277333778c11/allmarkers_combined.tsv /tmp/RtmpyXPlS0/cascader-277333778c11/data/my-project/pbmc_small_anndata/allmarkers.tsv</span></span>
+<span><span class="co">#&gt; ln -s /home/runner/work/_temp/Library/cascadeR/extdata/anndata_pbmc_small.h5ad /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata/anndata_pbmc_small.h5ad</span></span>
+<span><span class="co">#&gt; ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/allmarkers_combined.tsv /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata/allmarkers.tsv</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; All done! Remember to add "/tmp/RtmpyXPlS0/cascader-277333778c11/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
+<span><span class="co">#&gt; All done! Remember to add "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="initial-setup">Initial setup<a class="anchor" aria-label="anchor" href="#initial-setup"></a>
