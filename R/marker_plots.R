@@ -711,7 +711,7 @@ get_marker_plot_data <- function(g, app_object, filtered, args,
     } else {
       # get cell indices
       # - filter using coords if slice is specified
-      if(is.null(slice)) cidx <- filtered
+      if(is.null(slice)) cidx <- df$rn
       else cidx <- coords$rn
       gdat <- slot(app_object()$rds@assays[[ assay ]],
                    selected_slot)[g, cidx]
@@ -786,7 +786,7 @@ get_marker_plot_data <- function(g, app_object, filtered, args,
                   '" assay. Please remove or choose different assay and retry')
       )
     )
-    ridx <- which(all_g %in% g)
+    ridx <- match(g, all_g)
 
     # if selected assay is the main one, get gdat from slot directly
     # otherwise get it from an altExp (assay)
