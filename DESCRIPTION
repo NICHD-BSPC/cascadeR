@@ -30,6 +30,7 @@ Description: Interactive and modular shiny app for single-cell and
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
+Depends: R (>= 4.6.0)
 Imports:
     anndata,
     ape,
