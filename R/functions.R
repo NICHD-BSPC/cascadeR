@@ -792,68 +792,6 @@ get_binned_exp <- function(df, bins=100, mode='range'){
   df
 }
 
-#' Interactive blend map plot
-#'
-#' Seurat:::BlendMap function converted to plotly.
-#'
-#' NOTE: this is not used
-#'
-#' @param color.matrix matrix of colors
-#' @param dimnames axis labels
-#'
-#' @return plotly handle
-#'
-BlendMap2 <- function(color.matrix, dimnames=NULL){
-  color.heat <- matrix(data = seq_len(prod(dim(x = color.matrix))) -
-      1, nrow = nrow(x = color.matrix), ncol = ncol(x = color.matrix),
-      dimnames = list(seq_len(nrow(x = color.matrix)), seq_len(ncol(x = color.matrix))))
-
-  ll <- list()
-  txt <- list()
-  mat_dims <- c(nrow(color.matrix), ncol(color.matrix))
-  for(i in seq_len(mat_dims[1])){
-    ll[[i]] <- list()
-    txt[[i]] <- list()
-    for(j in seq_len(mat_dims[2])){
-      xind <- mat_dims[1] - i + 1
-      yind <- j
-      ll[[i]][[j]] <- as.vector(col2rgb(color.matrix[xind, yind]))
-      if(is.null(dimnames)){
-        txt[[i]][[j]] <- as.character(color.heat[xind, yind])
-      } else {
-        txt[[i]][[j]] <- paste0(dimnames[1], ' ~ ', xind*mat_dims[1], '%\n',
-                                dimnames[2], ' ~ ', yind*mat_dims[2], '%')
-      }
-    }
-  }
-
-  p <- plot_ly(z=ll,
-               text=txt,
-               hoverinfo='text',
-               type='image') %>%
-       layout(
-        xaxis=list(title=dimnames[1],
-                   yref='y',
-                   y=-1,
-                   tickfont=list(size=10),
-                   showline=FALSE,
-                   showticklabels=FALSE,
-                   #linewidth=1,
-                   showgrid=FALSE,
-                   zeroline=FALSE),
-        yaxis=list(title=dimnames[2],
-                   xref='x',
-                   x=-1,
-                   tickfont=list(size=10),
-                   showline=FALSE,
-                   showticklabels=FALSE,
-                   #linewidth=1,
-                   showgrid=FALSE,
-                   zeroline=FALSE)
-       )
-  p
-}
-
 #' Function to generate coexpression plot legend
 #'
 #' This interactive legend is shown in the sidebar to help
