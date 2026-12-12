@@ -80,7 +80,6 @@ plotly handle
 Interactive feature plot
 }
 \examples{
-\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 df <- data.frame(
   UMAP_1 = c(-1, 0, 1, 2),
   UMAP_2 = c(0, 1, 0, -1),
@@ -95,5 +94,5 @@ feature_ly(
   colors = "Viridis",
   crange = c(0, 8)
 )
-\dontshow{\}) # examplesIf}
+
 }

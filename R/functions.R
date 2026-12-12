@@ -807,7 +807,7 @@ get_binned_exp <- function(df, bins=100, mode='range'){
 #'
 #' @return plotly handle
 #'
-#' @examplesIf interactive()
+#' @examples
 #' get_coexp_legend(
 #'   colors = c("#ff0000", "#0000ff", "#ff00ff"),
 #'   dimnames = c("GeneA", "GeneB"),
@@ -948,7 +948,7 @@ get_coexp_legend <- function(colors,
 #'
 #' @return plotly handle
 #'
-#' @examplesIf interactive()
+#' @examples
 #' df <- data.frame(
 #'   UMAP_1 = c(-1, 0, 1, 2),
 #'   UMAP_2 = c(0, 1, 0, -1),
