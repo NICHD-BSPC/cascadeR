@@ -75,6 +75,12 @@ if(!requireNamespace('BiocManager', quietly=TRUE)){
 BiocManager::install('cascadeR')
 ```
 
+Next, load the `cascadeR` package.
+
+```{r first_load}
+library(cascadeR)
+```
+
 ## Get example data
 
 Now we load a small dataset with 80 cells and 230 features. It contains
@@ -88,12 +94,18 @@ data("pbmc_small", package="SeuratObject")
 pbmc_small
 ```
 
+Now we will convert this to a `SingleCellExperiment` object.
+
+```{r sce_convert}
+sce <- Seurat::as.SingleCellExperiment(pbmc_small)
+```
+
 ## Inspect the metadata
 
 Next, let's take a look at the metadata of this object.
 
 ```{r metadata}
-head(pbmc_small)
+head(SummarizedExperiment::colData(sce))
 ```
 
 There are two columns with standard quality control metrics:
@@ -108,22 +120,49 @@ cell clusters.
 - *RNA_snn_res.0.8*: resolution = 0.8, 2 clusters
 - *RNA_snn_res.1*: resolution = 1, 3 clusters
 
-We visualize the resolution = `1.0` clustering using `Seurat::DimPlot`:
+We visualize the resolution = `1.0` clustering using `scater::plotReducedDim`:
 
-```{r dimplot}
-Seurat::DimPlot(pbmc_small, group.by='RNA_snn_res.1')
+```{r plot_reduced_dim}
+scater::plotReducedDim(sce, "TSNE", colour_by="RNA_snn_res.1")
+```
+
+We can also visualize quality control metrics,
+
+```{r plot_qc}
+scater::plotReducedDim(sce, "TSNE", colour_by="nCount_RNA")
+```
+
+or gene expression.
+
+```{r plot_gene}
+scater::plotReducedDim(sce, "TSNE", colour_by="TYMP")
 ```
 
 ## Marker detection
 
 Next, we calculate gene markers to characterize individual
-clusters for one of the resolutions using the `Seurat::FindAllMarkers`
-function. Setting `Idents()` here to `RNA_snn_res.0.8` sets the
-cell groups to clusters at resolution = `0.8`.
+clusters for one of the resolutions using `scran::findMarkers`.
 
-```{r markers}
-Idents(pbmc_small) <- pbmc_small$RNA_snn_res.0.8
-df <- FindAllMarkers(pbmc_small)
+```{r scran_markers, warning=FALSE}
+marker_list <- scran::findMarkers(sce, groups=sce$RNA_snn_res.0.8)
+```
+
+The `marker_list` is named according to the clusters at this
+resolution. Next we add a 'cluster' column to each list element
+and combine using `rbind`.
+
+```{r scran_markers_df}
+marker_list <- lapply(names(marker_list), function(x){
+                 marker_df <- marker_list[[ x ]]
+                 marker_df$cluster <- x
+                 marker_df$gene <- rownames(marker_df)
+
+                 # we only keep a fixed set of columns
+                 # so the subsequent 'rbind' works
+                 marker_df[, c('gene', 'Top', 'p.value',
+                               'FDR', 'summary.logFC', 'cluster')]
+               })
+df <- do.call('rbind', marker_list)
 ```
 
 Now we have marker genes for each of the clusters at this resolution.
@@ -135,9 +174,20 @@ head(df)
 We often like to compare different resolutions, so let's do the
 same for resolution = `1.0`.
 
-```{r markers2, warning=FALSE}
-Idents(pbmc_small) <- pbmc_small$RNA_snn_res.1
-df2 <- FindAllMarkers(pbmc_small)
+```{r scran_markers2, warning=FALSE}
+marker_list2 <- scran::findMarkers(sce, groups=sce$RNA_snn_res.1)
+
+marker_list2 <- lapply(names(marker_list2), function(x){
+                  marker_df <- marker_list2[[ x ]]
+                  marker_df$cluster <- x
+                  marker_df$gene <- rownames(marker_df)
+
+                  # we only keep a fixed set of columns
+                  # so the subsequent 'rbind' works
+                  marker_df[, c('gene', 'Top', 'p.value',
+                                'FDR', 'summary.logFC', 'cluster')]
+                })
+df2 <- do.call('rbind', marker_list2)
 ```
 
 You can combine multiple such marker gene tables for use with `cascadeR`
@@ -152,7 +202,6 @@ df2$resolution <- '1.0'
 marker_df <- rbind(df, df2)
 ```
 
-
 ## Save results
 
 Next, we save our results in a temporary directory.
@@ -160,19 +209,19 @@ Next, we save our results in a temporary directory.
 ```{r save}
 example_dir <- tempfile('cascader-')
 dir.create(example_dir)
-obj_path <- file.path(example_dir, 'seurat_pbmc_small.Rds')
+
+sce_obj_path <- file.path(example_dir, 'sce_pbmc_small.Rds')
 marker_path <- file.path(example_dir, 'allmarkers_combined.tsv')
 
-saveRDS(pbmc_small, obj_path, compress=FALSE)
+saveRDS(sce, sce_obj_path, compress=FALSE)
 write.table(marker_df, marker_path, sep='\t', row.names=FALSE, quote=FALSE)
 ```
 
-We will also save a `SingleCellExperiment` version of the same object.
+We will also save the `Seurat` version of the same object.
 
-```{r save_sce}
-sce <- Seurat::as.SingleCellExperiment(pbmc_small)
-sce_obj_path <- file.path(example_dir, 'sce_pbmc_small.Rds')
-saveRDS(sce, sce_obj_path, compress=FALSE)
+```{r save_seurat}
+obj_path <- file.path(example_dir, 'seurat_pbmc_small.Rds')
+saveRDS(pbmc_small, obj_path, compress=FALSE)
 ```
 
 For the `AnnData` example, we use a prebuilt `.h5ad` version of `pbmc_small`
@@ -188,36 +237,9 @@ anndata_obj_path <- system.file(
 )
 ```
 
-## First Run
-
-Load the `cascadeR` package.
-
-```{r first_load}
-library(cascadeR)
-```
-
-After completing Data Organization below, run the app. The launch examples
-set `CASCADE_ACCESS_YAML` for this R session so the app saves its access
-settings in the temporary workspace.
-
-```{r run_app, eval=FALSE}
-Sys.setenv(CASCADE_ACCESS_YAML=example_dir)
-run_cascade()
-```
-
-To run on a fixed port, e.g. when using remote servers with SSH port forwarding,
-specify `port` within a list of options.
-
-```{r run_app2, eval=FALSE}
-Sys.setenv(CASCADE_ACCESS_YAML=example_dir)
-run_cascade(options=list(port=12345, launch.browser=FALSE))
-```
-
-Then access cascadeR by opening the URL: `http://127.0.0.1:12345`
-
 ## Data Organization
 
-Next, we organize the data in a directory structure that `cascadeR`
+Next, we need to organize the data in a directory structure that `cascadeR`
 can easily navigate, in a `data` folder inside the temporary workspace.
 You can think of this as your "CascadeR projects" space and it should look
 something like this:
@@ -297,22 +319,6 @@ to actually run them, we use `execute = TRUE`.
 
 ```{r add_analysis}
 add_cascade_analysis(
-  obj_path=obj_path,
-  data_dir=data_dir,
-  project='my-project',
-  analysis='pbmc_small',
-  cluster_markers=marker_path,
-  execute=TRUE,
-  overwrite=TRUE
-)
-```
-
-Do the same thing with the `SingleCellExperiment` dataset. Since it contains
-the same cells and expression values, we reuse the marker table calculated
-above.
-
-```{r add_sce_analysis}
-add_cascade_analysis(
   obj_path=sce_obj_path,
   data_dir=data_dir,
   project='my-project',
@@ -323,7 +329,23 @@ add_cascade_analysis(
 )
 ```
 
-Finally, add the `AnnData` dataset.
+Do the same thing with the `Seurat` dataset. Since it contains
+the same cells and expression values, we reuse the marker table calculated
+above.
+
+```{r add_sce_analysis}
+add_cascade_analysis(
+  obj_path=obj_path,
+  data_dir=data_dir,
+  project='my-project',
+  analysis='pbmc_small',
+  cluster_markers=marker_path,
+  execute=TRUE,
+  overwrite=TRUE
+)
+```
+
+Finally, we do the same with the `AnnData` dataset.
 
 ```{r add_anndata_analysis}
 add_cascade_analysis(
@@ -336,6 +358,27 @@ add_cascade_analysis(
   overwrite=TRUE
 )
 ```
+
+## First Run
+
+After organizing our data, we are ready to run the app. First, we
+set `CASCADE_ACCESS_YAML` for this R session so the app saves its access
+settings in the temporary workspace.
+
+```{r run_app, eval=FALSE}
+Sys.setenv(CASCADE_ACCESS_YAML=example_dir)
+run_cascade()
+```
+
+To run on a fixed port, e.g. when using remote servers with SSH port forwarding,
+specify `port` within a list of options.
+
+```{r run_app2, eval=FALSE}
+Sys.setenv(CASCADE_ACCESS_YAML=example_dir)
+run_cascade(options=list(port=12345, launch.browser=FALSE))
+```
+
+Then access cascadeR by opening the URL: `http://127.0.0.1:12345`
 
 ## Initial setup
 
