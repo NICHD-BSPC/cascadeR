@@ -12,6 +12,7 @@ on:
   push:
     branches: [ "r4.5" ]
   pull_request:
+    branches: [ "r4.5" ]
     types:
       - opened
       - reopened
