@@ -326,6 +326,14 @@ markerTableGeneralServer <- function(id, obj, type,
         for(cl in all_cols){
           idx <- which(colnames(df) %in% config()$server$markers[[ cl ]])
           if(length(idx) > 0) marker_info[[ cl ]] <- colnames(df)[idx[1]]
+          else {
+            marker_info[[ cl ]] <- NULL
+            showNotification(
+              paste0("No columns in marker tables match supported '", cl, "' columns:",
+                     paste(config()$server$markers[[ cl ]], collapse=',')),
+              type='warning'
+            )
+          }
         }
 
         # get current filter columns
@@ -578,6 +586,8 @@ markerTableGeneralServer <- function(id, obj, type,
 
         if(!is.null(marker_info$gene_column))
           col_order <- marker_info$gene_column
+        else
+          col_order <- NULL
 
         col_order <- c(col_order, 'cluster')
 
