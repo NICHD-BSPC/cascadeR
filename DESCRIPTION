@@ -77,6 +77,8 @@ Suggests:
     knitr,
     rmarkdown,
     shinymanager,
+    scater,
+    scran,
     testthat
 StagedInstall: no
 VignetteBuilder: knitr
