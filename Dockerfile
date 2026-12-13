@@ -28,7 +28,7 @@ ENV IN_DOCKER=true
 # add path to python for reticulate
 ENV RETICULATE_PYTHON=/env/cascade-env/bin/python
 
-# add port to run carnation as command-line argument
+# add port to run cascadeR as command-line argument
 ENV PORT=3838
 
 EXPOSE 3838
