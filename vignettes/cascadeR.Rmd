@@ -60,7 +60,7 @@ interest. Finally, `cascadeR` includes a project browser to help organize a rang
 existing analyses without generating a separate app for each project.
 
 In this vignette, we prepare small example datasets,
-organize it for `cascadeR`, and explore the main features.
+organize it for `cascadeR`, and explore its main features.
 
 ## Install cascadeR
 
@@ -83,18 +83,26 @@ library(cascadeR)
 
 ## Get example data
 
-Now we load a small dataset with 80 cells and 230 features. It contains
-two dimension reductions: *pca* and *tsne*.
+Now we load a small dataset with 80 cells and 230 features that is
+included with the `Seurat` package
+(see more details on the original PMBC data
+[here](https://www.10xgenomics.com/datasets/3-k-pbm-cs-from-a-healthy-donor-1-standard-1-1-0)).
 
 ```{r load}
 library(Seurat)
 
 data("pbmc_small", package="SeuratObject")
+```
 
+`pbmc_small` is a pre-processed `Seurat` object with two dimension
+reductions already pre-computed: *pca* and *tsne*.
+
+```{r pbmc}
 pbmc_small
 ```
 
-Now we will convert this to a `SingleCellExperiment` object.
+Before proceeding further, we will convert this into a `SingleCellExperiment`
+object.
 
 ```{r sce_convert}
 sce <- Seurat::as.SingleCellExperiment(pbmc_small)
@@ -102,7 +110,7 @@ sce <- Seurat::as.SingleCellExperiment(pbmc_small)
 
 ## Inspect the metadata
 
-Next, let's take a look at the metadata of this object.
+Let's take a look at the metadata of this object.
 
 ```{r metadata}
 head(SummarizedExperiment::colData(sce))
@@ -120,80 +128,98 @@ cell clusters.
 - *RNA_snn_res.0.8*: resolution = 0.8, 2 clusters
 - *RNA_snn_res.1*: resolution = 1, 3 clusters
 
-We visualize the resolution = `1.0` clustering using `scater::plotReducedDim`:
+We visualize the resolution = `0.8` clustering using `scater::plotReducedDim`:
 
 ```{r plot_reduced_dim}
-scater::plotReducedDim(sce, "TSNE", colour_by="RNA_snn_res.1")
+scater::plotReducedDim(sce, "TSNE", colour_by="RNA_snn_res.0.8")
 ```
 
-We can also visualize quality control metrics,
+We can also visualize quality control metrics using the
+same function.
 
 ```{r plot_qc}
 scater::plotReducedDim(sce, "TSNE", colour_by="nCount_RNA")
 ```
 
-or gene expression.
+Here, the cells colored yellow/light-green have high `nCount_RNA` values, or
+larger number of detected transcripts, which can indicate a high level of
+transcriptional activity or potential doublets/multiplets (multiple cells in
+same droplet).
+
+## Marker detection
+
+Next, we compute candidate marker genes for clusters detected at resolution = `0.8`
+using `scran::findMarkers` which compares each cluster to every other
+cluster and reports a summary fold-change and p-value.
+
+```{r scran_markers, warning=FALSE}
+markers <- scran::findMarkers(sce, groups=sce$RNA_snn_res.0.8)
+```
+
+`markers` is a list of `DataFrame` objects - one per cluster. Here are the top
+hits of cluster `1`.
+
+```{r scran_markers1}
+markers[[ "1" ]]
+```
+
+We see that `TYMP` is a strong positive marker of cluster `1`,
+which is confirmed by a `plotReducedDim` plot colored by `TYMP` expression.
 
 ```{r plot_gene}
 scater::plotReducedDim(sce, "TSNE", colour_by="TYMP")
 ```
 
-## Marker detection
-
-Next, we calculate gene markers to characterize individual
-clusters for one of the resolutions using `scran::findMarkers`.
-
-```{r scran_markers, warning=FALSE}
-marker_list <- scran::findMarkers(sce, groups=sce$RNA_snn_res.0.8)
-```
-
-The `marker_list` is named according to the clusters at this
-resolution. Next we add a 'cluster' column to each list element
-and combine using `rbind`.
+To use `cascadeR`'s 'cluster' filters for marker tables
+we combine the cluster-level tables after adding a 'cluster' column.
 
 ```{r scran_markers_df}
-marker_list <- lapply(names(marker_list), function(x){
-                 marker_df <- marker_list[[ x ]]
+marker_list <- lapply(names(markers), function(x){
+                 marker_df <- markers[[ x ]]
+
+                 # column with cluster label
                  marker_df$cluster <- x
+
+                 # add 'gene' column from rownames
                  marker_df$gene <- rownames(marker_df)
 
-                 # we only keep a fixed set of columns
-                 # so the subsequent 'rbind' works
+                 # keep a fixed set of columns
                  marker_df[, c('gene', 'Top', 'p.value',
                                'FDR', 'summary.logFC', 'cluster')]
                })
 df <- do.call('rbind', marker_list)
 ```
 
-Now we have marker genes for each of the clusters at this resolution.
+Now `df` contains marker genes for each of the clusters at this resolution.
 
 ```{r head_markers}
 head(df)
 ```
 
-We often like to compare different resolutions, so let's do the
-same for resolution = `1.0`.
+It is often useful to compare different resolutions, so let's repeat the above
+steps for resolution = `1.0`.
 
 ```{r scran_markers2, warning=FALSE}
-marker_list2 <- scran::findMarkers(sce, groups=sce$RNA_snn_res.1)
+markers2 <- scran::findMarkers(sce, groups=sce$RNA_snn_res.1)
 
-marker_list2 <- lapply(names(marker_list2), function(x){
-                  marker_df <- marker_list2[[ x ]]
+marker_list2 <- lapply(names(markers2), function(x){
+                  marker_df <- markers2[[ x ]]
+
+                  # column with cluster label
                   marker_df$cluster <- x
+
+                  # 'gene' column from rownames
                   marker_df$gene <- rownames(marker_df)
 
-                  # we only keep a fixed set of columns
-                  # so the subsequent 'rbind' works
+                  # keep fixed set of columns
                   marker_df[, c('gene', 'Top', 'p.value',
                                 'FDR', 'summary.logFC', 'cluster')]
                 })
 df2 <- do.call('rbind', marker_list2)
 ```
 
-You can combine multiple such marker gene tables for use with `cascadeR`
-to compare, e.g. different resolutions, "assays" or arbitrary "groups".
-To do this, we concatenate our two marker gene sets and add a
-"resolution" column.
+Finally, to use `cascadeR`'s 'resolution' filters for marker tables, we
+combine `df` and `df2` after adding a 'resolution' column.
 
 ```{r join_df}
 df$resolution <- '0.8'
@@ -225,11 +251,8 @@ saveRDS(pbmc_small, obj_path, compress=FALSE)
 ```
 
 For the `AnnData` example, we use a prebuilt `.h5ad` version of `pbmc_small`
-included with `cascadeR`. It contains normalized expression in `X`, raw counts
-in the `counts` layer, cell and gene metadata, variable-gene flags, and the PCA
-and t-SNE embeddings. Using the bundled file avoids setting up Python while
-building this vignette. The generation script is included in
-`scripts/generate_pbmc_small_h5ad.R` in the installed package.
+included with `cascadeR`. To see how this object is generated, see
+`scripts/generate_pbmc_small_h5ad.R`.
 
 ```{r anndata_example}
 anndata_obj_path <- system.file(
@@ -256,7 +279,6 @@ data/
      └─ pbmc_small_anndata
         ├─ anndata_pbmc_small.h5ad
         └─ allmarkers.tsv
-
 ```
 
 Two things to note:
@@ -280,8 +302,8 @@ Two things to note:
 
     - Marker genes for a cluster (compared to everything else).
 
-      - Output from Seurat's `FindMarkers` or `FindAllMarkers` or scanpy's
-        `sc.tl.rank_genes_groups` are supported.
+      - Output from Seurat's `FindMarkers` or `FindAllMarkers`, scanpy's
+        `sc.tl.rank_genes_groups` and scran's `findMarkers` are supported.
       - Filenames must contain the string *allmarkers*.
 
     - Conserved marker genes across samples.
@@ -345,7 +367,7 @@ add_cascade_analysis(
 )
 ```
 
-Finally, we do the same with the `AnnData` dataset.
+Finally, we add the `AnnData` dataset.
 
 ```{r add_anndata_analysis}
 add_cascade_analysis(
@@ -361,9 +383,10 @@ add_cascade_analysis(
 
 ## First Run
 
-After organizing our data, we are ready to run the app. First, we
-set `CASCADE_ACCESS_YAML` for this R session so the app saves its access
-settings in the temporary workspace.
+Now that the data is set up, we are ready to run `cascadeR`. Note that
+by default `cascadeR` will save access settings to your home directory.
+However, since we are working in a temporary workspace, we
+set `CASCADE_ACCESS_YAML` to `example_dir` for this R session.
 
 ```{r run_app, eval=FALSE}
 Sys.setenv(CASCADE_ACCESS_YAML=example_dir)
@@ -374,7 +397,6 @@ To run on a fixed port, e.g. when using remote servers with SSH port forwarding,
 specify `port` within a list of options.
 
 ```{r run_app2, eval=FALSE}
-Sys.setenv(CASCADE_ACCESS_YAML=example_dir)
 run_cascade(options=list(port=12345, launch.browser=FALSE))
 ```
 
