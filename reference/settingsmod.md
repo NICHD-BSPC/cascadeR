@@ -60,7 +60,7 @@ username <- reactive({ NULL })
 # internal cascade config
 config <- reactiveVal(get_config())
 
-# regex to find carnation files
+# regex to find cascadeR files
 pattern <- reactive({ config()$server$pattern })
 
 # access permissions

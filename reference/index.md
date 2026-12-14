@@ -2,8 +2,6 @@
 
 ## All functions
 
-- [`BlendMap2()`](https://nichd-bspc.github.io/cascadeR/reference/BlendMap2.md)
-  : Interactive blend map plot
 - [`BuildClusterTree2()`](https://nichd-bspc.github.io/cascadeR/reference/BuildClusterTree2.md)
   : Build cluster tree for anndata objects
 - [`PseudoBulkExpression2()`](https://nichd-bspc.github.io/cascadeR/reference/PseudoBulkExpression2.md)

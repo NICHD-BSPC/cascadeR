@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cascadeR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -54,7 +54,7 @@
                         <h4 data-toc-skip class="author">Apratim
 Mitra</h4>
             
-            <h4 data-toc-skip class="date">12/11/2026</h4>
+            <h4 data-toc-skip class="date">12/14/2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/NICHD-BSPC/cascadeR/blob/devel/vignettes/cascadeR.Rmd" class="external-link"><code>vignettes/cascadeR.Rmd</code></a></small>
       <div class="d-none name"><code>cascadeR.Rmd</code></div>
@@ -79,7 +79,7 @@ Mitra</h4>
       filtered tables can be exported for reporting and downstream
       analysis. An integrated project browser organizes multiple
       datasets and analyses for local use or server-based sharing with
-      collaborators (package version: 0.99.2).</p>
+      collaborators (package version: 0.99.3).</p>
     </div>
     
 <div class="section level3">
@@ -111,7 +111,7 @@ investigate populations of interest. Finally, <code>cascadeR</code>
 includes a project browser to help organize a range of existing analyses
 without generating a separate app for each project.</p>
 <p>In this vignette, we prepare small example datasets, organize it for
-<code>cascadeR</code>, and explore the main features.</p>
+<code>cascadeR</code>, and explore its main features.</p>
 </div>
 <div class="section level3">
 <h3 id="install-cascader">Install cascadeR<a class="anchor" aria-label="anchor" href="#install-cascader"></a>
@@ -125,13 +125,17 @@ without generating a separate app for each project.</p>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">'cascadeR'</span><span class="op">)</span></span></code></pre></div>
+<p>Next, load the <code>cascadeR</code> package.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://nichd-bspc.github.io/cascadeR/">cascadeR</a></span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="get-example-data">Get example data<a class="anchor" aria-label="anchor" href="#get-example-data"></a>
 </h3>
-<p>Now we load a small dataset with 80 cells and 230 features. It
-contains two dimension reductions: <em>pca</em> and <em>tsne</em>.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<p>Now we load a small dataset with 80 cells and 230 features that is
+included with the <code>Seurat</code> package (see more details on the
+original PMBC data <a href="https://www.10xgenomics.com/datasets/3-k-pbm-cs-from-a-healthy-donor-1-standard-1-1-0" class="external-link">here</a>).</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://satijalab.org/seurat" class="external-link">Seurat</a></span><span class="op">)</span></span>
 <span><span class="co">#&gt; Loading required package: SeuratObject</span></span>
 <span><span class="co">#&gt; Loading required package: sp</span></span>
@@ -146,43 +150,45 @@ contains two dimension reductions: <em>pca</em> and <em>tsne</em>.</p>
 <span><span class="co">#&gt; v6.0 adds significant improvements in speed and efficiency, particularly for large datasets.</span></span>
 <span><span class="co">#&gt; For more information, see https://satijalab.org/seurat/articles/announcements.</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"pbmc_small"</span>, package<span class="op">=</span><span class="st">"SeuratObject"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">pbmc_small</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"pbmc_small"</span>, package<span class="op">=</span><span class="st">"SeuratObject"</span><span class="op">)</span></span></code></pre></div>
+<p><code>pbmc_small</code> is a pre-processed <code>Seurat</code> object
+with two dimension reductions already pre-computed: <em>pca</em> and
+<em>tsne</em>.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pbmc_small</span></span>
 <span><span class="co">#&gt; An object of class Seurat </span></span>
 <span><span class="co">#&gt; 230 features across 80 samples within 1 assay </span></span>
 <span><span class="co">#&gt; Active assay: RNA (230 features, 20 variable features)</span></span>
 <span><span class="co">#&gt;  3 layers present: counts, data, scale.data</span></span>
 <span><span class="co">#&gt;  2 dimensional reductions calculated: pca, tsne</span></span></code></pre></div>
+<p>Before proceeding further, we will convert this into a
+<code>SingleCellExperiment</code> object.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sce</span> <span class="op">&lt;-</span> <span class="fu">Seurat</span><span class="fu">::</span><span class="fu"><a href="https://satijalab.org/seurat/reference/as.SingleCellExperiment.html" class="external-link">as.SingleCellExperiment</a></span><span class="op">(</span><span class="va">pbmc_small</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="inspect-the-metadata">Inspect the metadata<a class="anchor" aria-label="anchor" href="#inspect-the-metadata"></a>
 </h3>
-<p>Next, let’s take a look at the metadata of this object.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pbmc_small</span><span class="op">)</span></span>
+<p>Let’s take a look at the metadata of this object.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">SummarizedExperiment</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">colData</a></span><span class="op">(</span><span class="va">sce</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; DataFrame with 6 rows and 8 columns</span></span>
 <span><span class="co">#&gt;                   orig.ident nCount_RNA nFeature_RNA RNA_snn_res.0.8</span></span>
+<span><span class="co">#&gt;                     &lt;factor&gt;  &lt;numeric&gt;    &lt;integer&gt;        &lt;factor&gt;</span></span>
 <span><span class="co">#&gt; ATGCCAGAACGACT SeuratProject         70           47               0</span></span>
 <span><span class="co">#&gt; CATGGCCTGTGCAT SeuratProject         85           52               0</span></span>
 <span><span class="co">#&gt; GAACCTGATGAACC SeuratProject         87           50               1</span></span>
 <span><span class="co">#&gt; TGACTGGATTCTCA SeuratProject        127           56               0</span></span>
 <span><span class="co">#&gt; AGTCAGACTGCACA SeuratProject        173           53               0</span></span>
 <span><span class="co">#&gt; TCTGATACACGTGT SeuratProject         70           48               0</span></span>
-<span><span class="co">#&gt; TGGTATCTAAACAG SeuratProject         64           36               0</span></span>
-<span><span class="co">#&gt; GCAGCTCTGTTTCT SeuratProject         72           45               0</span></span>
-<span><span class="co">#&gt; GATATAACACGCAT SeuratProject         52           36               0</span></span>
-<span><span class="co">#&gt; AATGTTGACAGTCA SeuratProject        100           41               0</span></span>
-<span><span class="co">#&gt;                letter.idents groups RNA_snn_res.1</span></span>
-<span><span class="co">#&gt; ATGCCAGAACGACT             A     g2             0</span></span>
-<span><span class="co">#&gt; CATGGCCTGTGCAT             A     g1             0</span></span>
-<span><span class="co">#&gt; GAACCTGATGAACC             B     g2             0</span></span>
-<span><span class="co">#&gt; TGACTGGATTCTCA             A     g2             0</span></span>
-<span><span class="co">#&gt; AGTCAGACTGCACA             A     g2             0</span></span>
-<span><span class="co">#&gt; TCTGATACACGTGT             A     g1             0</span></span>
-<span><span class="co">#&gt; TGGTATCTAAACAG             A     g1             0</span></span>
-<span><span class="co">#&gt; GCAGCTCTGTTTCT             A     g1             0</span></span>
-<span><span class="co">#&gt; GATATAACACGCAT             A     g1             0</span></span>
-<span><span class="co">#&gt; AATGTTGACAGTCA             A     g1             0</span></span></code></pre></div>
+<span><span class="co">#&gt;                letter.idents      groups RNA_snn_res.1    ident</span></span>
+<span><span class="co">#&gt;                     &lt;factor&gt; &lt;character&gt;      &lt;factor&gt; &lt;factor&gt;</span></span>
+<span><span class="co">#&gt; ATGCCAGAACGACT             A          g2             0        0</span></span>
+<span><span class="co">#&gt; CATGGCCTGTGCAT             A          g1             0        0</span></span>
+<span><span class="co">#&gt; GAACCTGATGAACC             B          g2             0        0</span></span>
+<span><span class="co">#&gt; TGACTGGATTCTCA             A          g2             0        0</span></span>
+<span><span class="co">#&gt; AGTCAGACTGCACA             A          g2             0        0</span></span>
+<span><span class="co">#&gt; TCTGATACACGTGT             A          g1             0        0</span></span></code></pre></div>
 <p>There are two columns with standard quality control metrics:</p>
 <ul>
 <li><em>nCount_RNA</em></li>
@@ -197,58 +203,107 @@ clusters.</p>
 <li>
 <em>RNA_snn_res.1</em>: resolution = 1, 3 clusters</li>
 </ul>
-<p>We visualize the resolution = <code>1.0</code> clustering using
-<code><a href="https://satijalab.org/seurat/reference/DimPlot.html" class="external-link">Seurat::DimPlot</a></code>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">Seurat</span><span class="fu">::</span><span class="fu"><a href="https://satijalab.org/seurat/reference/DimPlot.html" class="external-link">DimPlot</a></span><span class="op">(</span><span class="va">pbmc_small</span>, group.by<span class="op">=</span><span class="st">'RNA_snn_res.1'</span><span class="op">)</span></span></code></pre></div>
-<p><img src="cascadeR_files/figure-html/dimplot-1.png" class="r-plt" alt="" width="700"></p>
+<p>We visualize the resolution = <code>0.8</code> clustering using
+<code><a href="https://rdrr.io/pkg/scater/man/plotReducedDim.html" class="external-link">scater::plotReducedDim</a></code>:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">scater</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/scater/man/plotReducedDim.html" class="external-link">plotReducedDim</a></span><span class="op">(</span><span class="va">sce</span>, <span class="st">"TSNE"</span>, colour_by<span class="op">=</span><span class="st">"RNA_snn_res.0.8"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="cascadeR_files/figure-html/plot_reduced_dim-1.png" class="r-plt" alt="" width="700"></p>
+<p>We can also visualize quality control metrics using the same
+function.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">scater</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/scater/man/plotReducedDim.html" class="external-link">plotReducedDim</a></span><span class="op">(</span><span class="va">sce</span>, <span class="st">"TSNE"</span>, colour_by<span class="op">=</span><span class="st">"nCount_RNA"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="cascadeR_files/figure-html/plot_qc-1.png" class="r-plt" alt="" width="700"></p>
+<p>Here, the cells colored yellow/light-green have high
+<code>nCount_RNA</code> values, or larger number of detected
+transcripts, which can indicate a high level of transcriptional activity
+or potential doublets/multiplets (multiple cells in same droplet).</p>
 </div>
 <div class="section level3">
 <h3 id="marker-detection">Marker detection<a class="anchor" aria-label="anchor" href="#marker-detection"></a>
 </h3>
-<p>Next, we calculate gene markers to characterize individual clusters
-for one of the resolutions using the <code><a href="https://satijalab.org/seurat/reference/FindAllMarkers.html" class="external-link">Seurat::FindAllMarkers</a></code>
-function. Setting <code><a href="https://satijalab.github.io/seurat-object/reference/Idents.html" class="external-link">Idents()</a></code> here to
-<code>RNA_snn_res.0.8</code> sets the cell groups to clusters at
-resolution = <code>0.8</code>.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://satijalab.github.io/seurat-object/reference/Idents.html" class="external-link">Idents</a></span><span class="op">(</span><span class="va">pbmc_small</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">pbmc_small</span><span class="op">$</span><span class="va">RNA_snn_res.0.8</span></span>
-<span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://satijalab.org/seurat/reference/FindAllMarkers.html" class="external-link">FindAllMarkers</a></span><span class="op">(</span><span class="va">pbmc_small</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Calculating cluster 0</span></span>
-<span><span class="co">#&gt; For a (much!) faster implementation of the Wilcoxon Rank Sum Test,</span></span>
-<span><span class="co">#&gt; (default method for FindMarkers) please install the presto package</span></span>
-<span><span class="co">#&gt; --------------------------------------------</span></span>
-<span><span class="co">#&gt; install.packages('devtools')</span></span>
-<span><span class="co">#&gt; devtools::install_github('immunogenomics/presto')</span></span>
-<span><span class="co">#&gt; --------------------------------------------</span></span>
-<span><span class="co">#&gt; After installation of presto, Seurat will automatically use the more </span></span>
-<span><span class="co">#&gt; efficient implementation (no further action necessary).</span></span>
-<span><span class="co">#&gt; This message will be shown once per session</span></span>
-<span><span class="co">#&gt; Calculating cluster 1</span></span></code></pre></div>
-<p>Now we have marker genes for each of the clusters at this
-resolution.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p>Next, we compute candidate marker genes for clusters detected at
+resolution = <code>0.8</code> using <code><a href="https://rdrr.io/pkg/scran/man/findMarkers.html" class="external-link">scran::findMarkers</a></code>
+which compares each cluster to every other cluster and reports a summary
+fold-change and p-value.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">markers</span> <span class="op">&lt;-</span> <span class="fu">scran</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/scran/man/findMarkers.html" class="external-link">findMarkers</a></span><span class="op">(</span><span class="va">sce</span>, groups<span class="op">=</span><span class="va">sce</span><span class="op">$</span><span class="va">RNA_snn_res.0.8</span><span class="op">)</span></span></code></pre></div>
+<p><code>markers</code> is a list of <code>DataFrame</code> objects -
+one per cluster. Here are the top hits of cluster <code>1</code>.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">markers</span><span class="op">[[</span> <span class="st">"1"</span> <span class="op">]</span><span class="op">]</span></span>
+<span><span class="co">#&gt; DataFrame with 230 rows and 5 columns</span></span>
+<span><span class="co">#&gt;               Top     p.value         FDR summary.logFC    logFC.0</span></span>
+<span><span class="co">#&gt;         &lt;integer&gt;   &lt;numeric&gt;   &lt;numeric&gt;     &lt;numeric&gt;  &lt;numeric&gt;</span></span>
+<span><span class="co">#&gt; TYMP            1 2.81587e-21 6.47651e-19       3.89566    3.89566</span></span>
+<span><span class="co">#&gt; AIF1            2 7.16827e-19 8.24351e-17       4.03038    4.03038</span></span>
+<span><span class="co">#&gt; CST3            3 1.78953e-16 1.37197e-14       4.43280    4.43280</span></span>
+<span><span class="co">#&gt; LYZ             4 2.47782e-16 1.42475e-14       4.22080    4.22080</span></span>
+<span><span class="co">#&gt; S100A11         5 1.34731e-14 6.19762e-13       3.31505    3.31505</span></span>
+<span><span class="co">#&gt; ...           ...         ...         ...           ...        ...</span></span>
+<span><span class="co">#&gt; STX10         226    0.789907    0.803887    -0.1036388 -0.1036388</span></span>
+<span><span class="co">#&gt; KHDRBS1       227    0.842024    0.853152     0.0725131  0.0725131</span></span>
+<span><span class="co">#&gt; TMUB1         228    0.912256    0.920259     0.0334833  0.0334833</span></span>
+<span><span class="co">#&gt; EAF2          229    0.956815    0.960993     0.0150469  0.0150469</span></span>
+<span><span class="co">#&gt; GIMAP1        230    0.986944    0.986944     0.0074478  0.0074478</span></span></code></pre></div>
+<p>We see that <code>TYMP</code> is a strong positive marker of cluster
+<code>1</code>, which is confirmed by a <code>plotReducedDim</code> plot
+colored by <code>TYMP</code> expression.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">scater</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/scater/man/plotReducedDim.html" class="external-link">plotReducedDim</a></span><span class="op">(</span><span class="va">sce</span>, <span class="st">"TSNE"</span>, colour_by<span class="op">=</span><span class="st">"TYMP"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="cascadeR_files/figure-html/plot_gene-1.png" class="r-plt" alt="" width="700"></p>
+<p>To use <code>cascadeR</code>‘s ’cluster’ filters for marker tables we
+combine the cluster-level tables after adding a ‘cluster’ column.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">marker_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">markers</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">{</span></span>
+<span>                 <span class="va">marker_df</span> <span class="op">&lt;-</span> <span class="va">markers</span><span class="op">[[</span> <span class="va">x</span> <span class="op">]</span><span class="op">]</span></span>
+<span></span>
+<span>                 <span class="co"># column with cluster label</span></span>
+<span>                 <span class="va">marker_df</span><span class="op">$</span><span class="va">cluster</span> <span class="op">&lt;-</span> <span class="va">x</span></span>
+<span></span>
+<span>                 <span class="co"># add 'gene' column from rownames</span></span>
+<span>                 <span class="va">marker_df</span><span class="op">$</span><span class="va">gene</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">marker_df</span><span class="op">)</span></span>
+<span></span>
+<span>                 <span class="co"># keep a fixed set of columns</span></span>
+<span>                 <span class="va">marker_df</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'gene'</span>, <span class="st">'Top'</span>, <span class="st">'p.value'</span>,</span>
+<span>                               <span class="st">'FDR'</span>, <span class="st">'summary.logFC'</span>, <span class="st">'cluster'</span><span class="op">)</span><span class="op">]</span></span>
+<span>               <span class="op">}</span><span class="op">)</span></span>
+<span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="st">'rbind'</span>, <span class="va">marker_list</span><span class="op">)</span></span></code></pre></div>
+<p>Now <code>df</code> contains marker genes for each of the clusters at
+this resolution.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span></span>
-<span><span class="co">#&gt;               p_val avg_log2FC pct.1 pct.2    p_val_adj cluster   gene</span></span>
-<span><span class="co">#&gt; S100A8 6.102871e-14  -6.525729 0.075 0.926 1.403660e-11       0 S100A8</span></span>
-<span><span class="co">#&gt; TYMP   4.087494e-13  -3.512621 0.151 0.963 9.401236e-11       0   TYMP</span></span>
-<span><span class="co">#&gt; S100A9 1.093387e-11  -5.546585 0.151 0.852 2.514790e-09       0 S100A9</span></span>
-<span><span class="co">#&gt; LYZ    7.726663e-11  -3.033164 0.453 1.000 1.777132e-08       0    LYZ</span></span>
-<span><span class="co">#&gt; IFITM3 1.120932e-10  -3.285522 0.075 0.815 2.578143e-08       0 IFITM3</span></span>
-<span><span class="co">#&gt; CST3   2.732858e-10  -2.469198 0.321 0.963 6.285574e-08       0   CST3</span></span></code></pre></div>
-<p>We often like to compare different resolutions, so let’s do the same
-for resolution = <code>1.0</code>.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://satijalab.github.io/seurat-object/reference/Idents.html" class="external-link">Idents</a></span><span class="op">(</span><span class="va">pbmc_small</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">pbmc_small</span><span class="op">$</span><span class="va">RNA_snn_res.1</span></span>
-<span><span class="va">df2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://satijalab.org/seurat/reference/FindAllMarkers.html" class="external-link">FindAllMarkers</a></span><span class="op">(</span><span class="va">pbmc_small</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Calculating cluster 0</span></span>
-<span><span class="co">#&gt; Calculating cluster 1</span></span>
-<span><span class="co">#&gt; Calculating cluster 2</span></span></code></pre></div>
-<p>You can combine multiple such marker gene tables for use with
-<code>cascadeR</code> to compare, e.g. different resolutions, “assays”
-or arbitrary “groups”. To do this, we concatenate our two marker gene
-sets and add a “resolution” column.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; DataFrame with 6 rows and 6 columns</span></span>
+<span><span class="co">#&gt;                gene       Top     p.value         FDR summary.logFC     cluster</span></span>
+<span><span class="co">#&gt;         &lt;character&gt; &lt;integer&gt;   &lt;numeric&gt;   &lt;numeric&gt;     &lt;numeric&gt; &lt;character&gt;</span></span>
+<span><span class="co">#&gt; TYMP           TYMP         1 2.81587e-21 6.47651e-19      -3.89566           0</span></span>
+<span><span class="co">#&gt; AIF1           AIF1         2 7.16827e-19 8.24351e-17      -4.03038           0</span></span>
+<span><span class="co">#&gt; CST3           CST3         3 1.78953e-16 1.37197e-14      -4.43280           0</span></span>
+<span><span class="co">#&gt; LYZ             LYZ         4 2.47782e-16 1.42475e-14      -4.22080           0</span></span>
+<span><span class="co">#&gt; S100A11     S100A11         5 1.34731e-14 6.19762e-13      -3.31505           0</span></span>
+<span><span class="co">#&gt; FCER1G       FCER1G         6 1.78815e-14 6.85458e-13      -3.50609           0</span></span></code></pre></div>
+<p>It is often useful to compare different resolutions, so let’s repeat
+the above steps for resolution = <code>1.0</code>.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">markers2</span> <span class="op">&lt;-</span> <span class="fu">scran</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/scran/man/findMarkers.html" class="external-link">findMarkers</a></span><span class="op">(</span><span class="va">sce</span>, groups<span class="op">=</span><span class="va">sce</span><span class="op">$</span><span class="va">RNA_snn_res.1</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">marker_list2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">markers2</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">{</span></span>
+<span>                  <span class="va">marker_df</span> <span class="op">&lt;-</span> <span class="va">markers2</span><span class="op">[[</span> <span class="va">x</span> <span class="op">]</span><span class="op">]</span></span>
+<span></span>
+<span>                  <span class="co"># column with cluster label</span></span>
+<span>                  <span class="va">marker_df</span><span class="op">$</span><span class="va">cluster</span> <span class="op">&lt;-</span> <span class="va">x</span></span>
+<span></span>
+<span>                  <span class="co"># 'gene' column from rownames</span></span>
+<span>                  <span class="va">marker_df</span><span class="op">$</span><span class="va">gene</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">marker_df</span><span class="op">)</span></span>
+<span></span>
+<span>                  <span class="co"># keep fixed set of columns</span></span>
+<span>                  <span class="va">marker_df</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'gene'</span>, <span class="st">'Top'</span>, <span class="st">'p.value'</span>,</span>
+<span>                                <span class="st">'FDR'</span>, <span class="st">'summary.logFC'</span>, <span class="st">'cluster'</span><span class="op">)</span><span class="op">]</span></span>
+<span>                <span class="op">}</span><span class="op">)</span></span>
+<span><span class="va">df2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="st">'rbind'</span>, <span class="va">marker_list2</span><span class="op">)</span></span></code></pre></div>
+<p>Finally, to use <code>cascadeR</code>‘s ’resolution’ filters for
+marker tables, we combine <code>df</code> and <code>df2</code> after
+adding a ‘resolution’ column.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">df</span><span class="op">$</span><span class="va">resolution</span> <span class="op">&lt;-</span> <span class="st">'0.8'</span></span>
 <span><span class="va">df2</span><span class="op">$</span><span class="va">resolution</span> <span class="op">&lt;-</span> <span class="st">'1.0'</span></span>
 <span></span>
@@ -258,72 +313,47 @@ sets and add a “resolution” column.</p>
 <h3 id="save-results">Save results<a class="anchor" aria-label="anchor" href="#save-results"></a>
 </h3>
 <p>Next, we save our results in a temporary directory.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">example_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">'cascader-'</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">example_dir</span><span class="op">)</span></span>
-<span><span class="va">obj_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">example_dir</span>, <span class="st">'seurat_pbmc_small.Rds'</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">sce_obj_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">example_dir</span>, <span class="st">'sce_pbmc_small.Rds'</span><span class="op">)</span></span>
 <span><span class="va">marker_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">example_dir</span>, <span class="st">'allmarkers_combined.tsv'</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">pbmc_small</span>, <span class="va">obj_path</span>, compress<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">sce</span>, <span class="va">sce_obj_path</span>, compress<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.table</a></span><span class="op">(</span><span class="va">marker_df</span>, <span class="va">marker_path</span>, sep<span class="op">=</span><span class="st">'\t'</span>, row.names<span class="op">=</span><span class="cn">FALSE</span>, quote<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
-<p>We will also save a <code>SingleCellExperiment</code> version of the
-same object.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sce</span> <span class="op">&lt;-</span> <span class="fu">Seurat</span><span class="fu">::</span><span class="fu"><a href="https://satijalab.org/seurat/reference/as.SingleCellExperiment.html" class="external-link">as.SingleCellExperiment</a></span><span class="op">(</span><span class="va">pbmc_small</span><span class="op">)</span></span>
-<span><span class="va">sce_obj_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">example_dir</span>, <span class="st">'sce_pbmc_small.Rds'</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">sce</span>, <span class="va">sce_obj_path</span>, compress<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<p>We will also save the <code>Seurat</code> version of the same
+object.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">obj_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">example_dir</span>, <span class="st">'seurat_pbmc_small.Rds'</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">pbmc_small</span>, <span class="va">obj_path</span>, compress<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>For the <code>AnnData</code> example, we use a prebuilt
 <code>.h5ad</code> version of <code>pbmc_small</code> included with
-<code>cascadeR</code>. It contains normalized expression in
-<code>X</code>, raw counts in the <code>counts</code> layer, cell and
-gene metadata, variable-gene flags, and the PCA and t-SNE embeddings.
-Using the bundled file avoids setting up Python while building this
-vignette. The generation script is included in
-<code>scripts/generate_pbmc_small_h5ad.R</code> in the installed
-package.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code>cascadeR</code>. To see how this object is generated, see
+<code>scripts/generate_pbmc_small_h5ad.R</code>.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">anndata_obj_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span></span>
 <span>  <span class="st">'extdata'</span>, <span class="st">'anndata_pbmc_small.h5ad'</span>, package<span class="op">=</span><span class="st">'cascadeR'</span>, mustWork<span class="op">=</span><span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="first-run">First Run<a class="anchor" aria-label="anchor" href="#first-run"></a>
-</h3>
-<p>Load the <code>cascadeR</code> package.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://nichd-bspc.github.io/cascadeR/">cascadeR</a></span><span class="op">)</span></span></code></pre></div>
-<p>After completing Data Organization below, run the app. The launch
-examples set <code>CASCADE_ACCESS_YAML</code> for this R session so the
-app saves its access settings in the temporary workspace.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>CASCADE_ACCESS_YAML<span class="op">=</span><span class="va">example_dir</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/run_cascade.html">run_cascade</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>To run on a fixed port, e.g. when using remote servers with SSH port
-forwarding, specify <code>port</code> within a list of options.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>CASCADE_ACCESS_YAML<span class="op">=</span><span class="va">example_dir</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/run_cascade.html">run_cascade</a></span><span class="op">(</span>options<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>port<span class="op">=</span><span class="fl">12345</span>, launch.browser<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Then access cascadeR by opening the URL:
-<code>http://127.0.0.1:12345</code></p>
-</div>
-<div class="section level3">
 <h3 id="data-organization">Data Organization<a class="anchor" aria-label="anchor" href="#data-organization"></a>
 </h3>
-<p>Next, we organize the data in a directory structure that
+<p>Next, we need to organize the data in a directory structure that
 <code>cascadeR</code> can easily navigate, in a <code>data</code> folder
 inside the temporary workspace. You can think of this as your “CascadeR
 projects” space and it should look something like this:</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="ex">data/</span></span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>  <span class="ex">└─</span> my-project</span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>     <span class="ex">├─</span> pbmc_small</span>
-<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>     <span class="ex">│</span>  ├─ seurat_pbmc_small.Rds</span>
-<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a>     <span class="ex">│</span>  └─ allmarkers.tsv</span>
-<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a>     <span class="ex">├─</span> pbmc_small_sce</span>
-<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>     <span class="ex">│</span>  ├─ sce_pbmc_small.Rds</span>
-<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a>     <span class="ex">│</span>  └─ allmarkers.tsv</span>
-<span id="cb15-9"><a href="#cb15-9" tabindex="-1"></a>     <span class="ex">└─</span> pbmc_small_anndata</span>
-<span id="cb15-10"><a href="#cb15-10" tabindex="-1"></a>        <span class="ex">├─</span> anndata_pbmc_small.h5ad</span>
-<span id="cb15-11"><a href="#cb15-11" tabindex="-1"></a>        <span class="ex">└─</span> allmarkers.tsv</span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="ex">data/</span></span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>  <span class="ex">└─</span> my-project</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>     <span class="ex">├─</span> pbmc_small</span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>     <span class="ex">│</span>  ├─ seurat_pbmc_small.Rds</span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a>     <span class="ex">│</span>  └─ allmarkers.tsv</span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>     <span class="ex">├─</span> pbmc_small_sce</span>
+<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a>     <span class="ex">│</span>  ├─ sce_pbmc_small.Rds</span>
+<span id="cb19-8"><a href="#cb19-8" tabindex="-1"></a>     <span class="ex">│</span>  └─ allmarkers.tsv</span>
+<span id="cb19-9"><a href="#cb19-9" tabindex="-1"></a>     <span class="ex">└─</span> pbmc_small_anndata</span>
+<span id="cb19-10"><a href="#cb19-10" tabindex="-1"></a>        <span class="ex">├─</span> anndata_pbmc_small.h5ad</span>
+<span id="cb19-11"><a href="#cb19-11" tabindex="-1"></a>        <span class="ex">└─</span> allmarkers.tsv</span></code></pre></div>
 <p>Two things to note:</p>
 <ul>
 <li><p><em>Projects</em> are subfolders in the data area, while
@@ -356,8 +386,9 @@ folder:</p>
 <p>Marker genes for a cluster (compared to everything else).</p>
 <ul>
 <li>Output from Seurat’s <code>FindMarkers</code> or
-<code>FindAllMarkers</code> or scanpy’s
-<code>sc.tl.rank_genes_groups</code> are supported.</li>
+<code>FindAllMarkers</code>, scanpy’s
+<code>sc.tl.rank_genes_groups</code> and scran’s
+<code>findMarkers</code> are supported.</li>
 <li>Filenames must contain the string <em>allmarkers</em>.</li>
 </ul>
 </li>
@@ -394,41 +425,14 @@ the file name encoded in the “group” column.</p></li>
 <code>add_cascade_analysis</code> to set up projects in the cascadeR
 data folder. So, first we create a data directory for
 <code>cascadeR</code>.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">example_dir</span>, <span class="st">'data'</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">data_dir</span><span class="op">)</span></span></code></pre></div>
 <p>Next, we run <code>add_cascade_analysis</code> with the RDS file and
 marker table path specified. By default, this function prints out the
 commands to be run - to actually run them, we use
 <code>execute = TRUE</code>.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/add_cascade_analysis.html">add_cascade_analysis</a></span><span class="op">(</span></span>
-<span>  obj_path<span class="op">=</span><span class="va">obj_path</span>,</span>
-<span>  data_dir<span class="op">=</span><span class="va">data_dir</span>,</span>
-<span>  project<span class="op">=</span><span class="st">'my-project'</span>,</span>
-<span>  analysis<span class="op">=</span><span class="st">'pbmc_small'</span>,</span>
-<span>  cluster_markers<span class="op">=</span><span class="va">marker_path</span>,</span>
-<span>  execute<span class="op">=</span><span class="cn">TRUE</span>,</span>
-<span>  overwrite<span class="op">=</span><span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Data directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" already exists</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Project directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project" does not exist. Creating it</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project</span></span>
-<span><span class="co">#&gt; - Analysis directory "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small" does not exist, creating it</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small</span></span>
-<span><span class="co">#&gt; Setting up project:</span></span>
-<span><span class="co">#&gt; ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/seurat_pbmc_small.Rds /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small/seurat_pbmc_small.Rds</span></span>
-<span><span class="co">#&gt; ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/allmarkers_combined.tsv /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small/allmarkers.tsv</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; All done! Remember to add "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
-<p>Do the same thing with the <code>SingleCellExperiment</code> dataset.
-Since it contains the same cells and expression values, we reuse the
-marker table calculated above.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/add_cascade_analysis.html">add_cascade_analysis</a></span><span class="op">(</span></span>
 <span>  obj_path<span class="op">=</span><span class="va">sce_obj_path</span>,</span>
 <span>  data_dir<span class="op">=</span><span class="va">data_dir</span>,</span>
@@ -439,19 +443,46 @@ marker table calculated above.</p>
 <span>  overwrite<span class="op">=</span><span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Data directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" already exists</span></span>
+<span><span class="co">#&gt; - Data directory:"/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data" already exists</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Project directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project" already exists</span></span>
-<span><span class="co">#&gt; - Analysis directory "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce" does not exist, creating it</span></span>
+<span><span class="co">#&gt; - Project directory:"/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project" does not exist. Creating it</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce</span></span>
+<span><span class="co">#&gt; mkdir -p /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project</span></span>
+<span><span class="co">#&gt; - Analysis directory "/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small_sce" does not exist, creating it</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; mkdir -p /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small_sce</span></span>
 <span><span class="co">#&gt; Setting up project:</span></span>
-<span><span class="co">#&gt; ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/sce_pbmc_small.Rds /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce/sce_pbmc_small.Rds</span></span>
-<span><span class="co">#&gt; ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/allmarkers_combined.tsv /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_sce/allmarkers.tsv</span></span>
+<span><span class="co">#&gt; ln -s /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/sce_pbmc_small.Rds /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small_sce/sce_pbmc_small.Rds</span></span>
+<span><span class="co">#&gt; ln -s /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/allmarkers_combined.tsv /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small_sce/allmarkers.tsv</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; All done! Remember to add "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
-<p>Finally, add the <code>AnnData</code> dataset.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; All done! Remember to add "/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
+<p>Do the same thing with the <code>Seurat</code> dataset. Since it
+contains the same cells and expression values, we reuse the marker table
+calculated above.</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/add_cascade_analysis.html">add_cascade_analysis</a></span><span class="op">(</span></span>
+<span>  obj_path<span class="op">=</span><span class="va">obj_path</span>,</span>
+<span>  data_dir<span class="op">=</span><span class="va">data_dir</span>,</span>
+<span>  project<span class="op">=</span><span class="st">'my-project'</span>,</span>
+<span>  analysis<span class="op">=</span><span class="st">'pbmc_small'</span>,</span>
+<span>  cluster_markers<span class="op">=</span><span class="va">marker_path</span>,</span>
+<span>  execute<span class="op">=</span><span class="cn">TRUE</span>,</span>
+<span>  overwrite<span class="op">=</span><span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; - Data directory:"/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data" already exists</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; - Project directory:"/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project" already exists</span></span>
+<span><span class="co">#&gt; - Analysis directory "/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small" does not exist, creating it</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; mkdir -p /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small</span></span>
+<span><span class="co">#&gt; Setting up project:</span></span>
+<span><span class="co">#&gt; ln -s /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/seurat_pbmc_small.Rds /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small/seurat_pbmc_small.Rds</span></span>
+<span><span class="co">#&gt; ln -s /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/allmarkers_combined.tsv /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small/allmarkers.tsv</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; All done! Remember to add "/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
+<p>Finally, we add the <code>AnnData</code> dataset.</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/add_cascade_analysis.html">add_cascade_analysis</a></span><span class="op">(</span></span>
 <span>  obj_path<span class="op">=</span><span class="va">anndata_obj_path</span>,</span>
 <span>  data_dir<span class="op">=</span><span class="va">data_dir</span>,</span>
@@ -462,17 +493,36 @@ marker table calculated above.</p>
 <span>  overwrite<span class="op">=</span><span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Data directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" already exists</span></span>
+<span><span class="co">#&gt; - Data directory:"/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data" already exists</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; - Project directory:"/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project" already exists</span></span>
-<span><span class="co">#&gt; - Analysis directory "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata" does not exist, creating it</span></span>
+<span><span class="co">#&gt; - Project directory:"/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project" already exists</span></span>
+<span><span class="co">#&gt; - Analysis directory "/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small_anndata" does not exist, creating it</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; mkdir -p /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata</span></span>
+<span><span class="co">#&gt; mkdir -p /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small_anndata</span></span>
 <span><span class="co">#&gt; Setting up project:</span></span>
-<span><span class="co">#&gt; ln -s /home/runner/work/_temp/Library/cascadeR/extdata/anndata_pbmc_small.h5ad /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata/anndata_pbmc_small.h5ad</span></span>
-<span><span class="co">#&gt; ln -s /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/allmarkers_combined.tsv /tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data/my-project/pbmc_small_anndata/allmarkers.tsv</span></span>
+<span><span class="co">#&gt; ln -s /home/runner/work/_temp/Library/cascadeR/extdata/anndata_pbmc_small.h5ad /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small_anndata/anndata_pbmc_small.h5ad</span></span>
+<span><span class="co">#&gt; ln -s /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/allmarkers_combined.tsv /tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data/my-project/pbmc_small_anndata/allmarkers.tsv</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; All done! Remember to add "/tmp/Rtmpl4Sl9t/cascader-216efb25d6a/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
+<span><span class="co">#&gt; All done! Remember to add "/tmp/Rtmp0W07LZ/cascader-2d963cbd496c/data" to Cascade data areas to view new analysis</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="first-run">First Run<a class="anchor" aria-label="anchor" href="#first-run"></a>
+</h3>
+<p>Now that the data is set up, we are ready to run
+<code>cascadeR</code>. Note that by default <code>cascadeR</code> will
+save access settings to your home directory. However, since we are
+working in a temporary workspace, we set
+<code>CASCADE_ACCESS_YAML</code> to <code>example_dir</code> for this R
+session.</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>CASCADE_ACCESS_YAML<span class="op">=</span><span class="va">example_dir</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/run_cascade.html">run_cascade</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>To run on a fixed port, e.g. when using remote servers with SSH port
+forwarding, specify <code>port</code> within a list of options.</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/run_cascade.html">run_cascade</a></span><span class="op">(</span>options<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>port<span class="op">=</span><span class="fl">12345</span>, launch.browser<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>Then access cascadeR by opening the URL:
+<code>http://127.0.0.1:12345</code></p>
 </div>
 <div class="section level3">
 <h3 id="initial-setup">Initial setup<a class="anchor" aria-label="anchor" href="#initial-setup"></a>
@@ -534,7 +584,7 @@ downsampling controls enables local exploration of large datasets.</li>
 <p>For multi-user environments, CascadeR also supports authentication
 using <em><a href="https://CRAN.R-project.org/package=shinymanager" class="external-link">shinymanager</a></em>.
 First create local credentials:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Create user database</span></span>
 <span><span class="va">credentials</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  user <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'shinymanager'</span><span class="op">)</span>,</span>
@@ -551,7 +601,7 @@ First create local credentials:</p>
 <span>  passphrase <span class="op">=</span> <span class="st">'admin_passphrase'</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>Then, supply these credentials when running the app:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Run with authentication and separate access settings</span></span>
 <span><span class="va">auth_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">example_dir</span>, <span class="st">'access-auth'</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">auth_dir</span>, showWarnings<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span>
@@ -595,7 +645,7 @@ app defaults and a bookmarking feature to save analysis state.</p>
 <div class="section level2">
 <h2 id="sessioninfo">sessionInfo<a class="anchor" aria-label="anchor" href="#sessioninfo"></a>
 </h2>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -618,89 +668,98 @@ app defaults and a bookmarking feature to save analysis state.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] cascadeR_0.99.2    Seurat_6.0.1       SeuratObject_5.4.0 sp_2.2-4          </span></span>
+<span><span class="co">#&gt; [1] Seurat_6.0.1       SeuratObject_5.4.0 sp_2.2-4           cascadeR_0.99.3   </span></span>
 <span><span class="co">#&gt; [5] BiocStyle_2.40.0  </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;   [1] RcppAnnoy_0.0.23            shinythemes_1.2.0          </span></span>
-<span><span class="co">#&gt;   [3] later_1.4.8                 tibble_3.3.1               </span></span>
-<span><span class="co">#&gt;   [5] R.oo_1.27.1                 polyclip_1.10-7            </span></span>
+<span><span class="co">#&gt;   [3] later_1.4.8                 R.oo_1.27.1                </span></span>
+<span><span class="co">#&gt;   [5] tibble_3.3.1                polyclip_1.10-7            </span></span>
 <span><span class="co">#&gt;   [7] fastDummies_1.7.6           shinymanager_1.2.0         </span></span>
-<span><span class="co">#&gt;   [9] lifecycle_1.0.5             rprojroot_2.1.1            </span></span>
-<span><span class="co">#&gt;  [11] globals_0.20.0              lattice_0.23-1             </span></span>
-<span><span class="co">#&gt;  [13] MASS_7.3-66                 magrittr_2.0.5             </span></span>
-<span><span class="co">#&gt;  [15] plotly_4.12.1               sass_0.5.0                 </span></span>
-<span><span class="co">#&gt;  [17] rmarkdown_2.32              jquerylib_0.1.4            </span></span>
-<span><span class="co">#&gt;  [19] yaml_2.3.12                 shinyBS_0.65.0             </span></span>
-<span><span class="co">#&gt;  [21] httpuv_1.6.17               otel_0.3.0                 </span></span>
-<span><span class="co">#&gt;  [23] sctransform_0.4.3           askpass_1.2.1              </span></span>
-<span><span class="co">#&gt;  [25] spam_2.11-4                 reticulate_1.47.0          </span></span>
-<span><span class="co">#&gt;  [27] cowplot_1.2.0               pbapply_1.7-5              </span></span>
-<span><span class="co">#&gt;  [29] DBI_1.4.0                   RColorBrewer_1.1-3         </span></span>
-<span><span class="co">#&gt;  [31] abind_1.4-8                 Rtsne_0.17                 </span></span>
-<span><span class="co">#&gt;  [33] GenomicRanges_1.64.0        purrr_1.2.2                </span></span>
-<span><span class="co">#&gt;  [35] R.utils_2.13.0              ggraph_2.2.2               </span></span>
-<span><span class="co">#&gt;  [37] BiocGenerics_0.58.1         tweenr_2.0.3               </span></span>
-<span><span class="co">#&gt;  [39] IRanges_2.46.0              S4Vectors_0.50.3           </span></span>
-<span><span class="co">#&gt;  [41] ggrepel_0.9.8               irlba_2.4.1                </span></span>
-<span><span class="co">#&gt;  [43] listenv_1.1.0               RSpectra_0.16-2            </span></span>
-<span><span class="co">#&gt;  [45] parallelly_1.50.0           pkgdown_2.2.1              </span></span>
-<span><span class="co">#&gt;  [47] codetools_0.2-20            DelayedArray_0.38.2        </span></span>
-<span><span class="co">#&gt;  [49] DT_0.34.0                   ggforce_0.6.0              </span></span>
-<span><span class="co">#&gt;  [51] tidyselect_1.2.1            farver_2.1.2               </span></span>
-<span><span class="co">#&gt;  [53] viridis_0.6.5               shinyWidgets_0.9.1         </span></span>
-<span><span class="co">#&gt;  [55] matrixStats_1.5.0           stats4_4.6.2               </span></span>
-<span><span class="co">#&gt;  [57] Seqinfo_1.2.0               jsonlite_2.0.0             </span></span>
-<span><span class="co">#&gt;  [59] tidygraph_1.3.1             progressr_1.1.0            </span></span>
-<span><span class="co">#&gt;  [61] ggridges_0.5.7              systemfonts_1.3.6          </span></span>
-<span><span class="co">#&gt;  [63] tools_4.6.2                 ragg_1.6.0                 </span></span>
-<span><span class="co">#&gt;  [65] ica_1.0-3                   Rcpp_1.1.2                 </span></span>
-<span><span class="co">#&gt;  [67] glue_1.8.1                  gridExtra_2.3.1            </span></span>
-<span><span class="co">#&gt;  [69] SparseArray_1.12.3          xfun_0.63                  </span></span>
-<span><span class="co">#&gt;  [71] MatrixGenerics_1.24.0       dplyr_1.2.1                </span></span>
-<span><span class="co">#&gt;  [73] withr_3.0.3                 BiocManager_1.30.27        </span></span>
-<span><span class="co">#&gt;  [75] fastmap_1.2.0               clustree_0.5.1             </span></span>
-<span><span class="co">#&gt;  [77] openssl_3.0.0               shinyjs_2.1.1              </span></span>
-<span><span class="co">#&gt;  [79] digest_0.6.39               R6_2.6.1                   </span></span>
-<span><span class="co">#&gt;  [81] mime_0.13                   textshaping_1.1.0          </span></span>
-<span><span class="co">#&gt;  [83] colorspace_2.1-4            scattermore_1.2            </span></span>
-<span><span class="co">#&gt;  [85] anndata_0.8.0               RSQLite_3.54.1             </span></span>
-<span><span class="co">#&gt;  [87] R.methodsS3_1.8.2           UpSetR_1.4.1               </span></span>
-<span><span class="co">#&gt;  [89] tidyr_1.3.2                 generics_0.1.4             </span></span>
-<span><span class="co">#&gt;  [91] pls_2.9-0                   data.table_1.18.6.1        </span></span>
-<span><span class="co">#&gt;  [93] graphlayouts_1.3.0          httr_1.4.9                 </span></span>
-<span><span class="co">#&gt;  [95] htmlwidgets_1.6.4           S4Arrays_1.12.1            </span></span>
-<span><span class="co">#&gt;  [97] uwot_0.2.5                  pkgconfig_2.0.3            </span></span>
-<span><span class="co">#&gt;  [99] gtable_0.3.6                blob_1.3.0                 </span></span>
-<span><span class="co">#&gt; [101] S7_1.0.1                    SingleCellExperiment_1.34.0</span></span>
-<span><span class="co">#&gt; [103] XVector_0.52.0              htmltools_0.5.9            </span></span>
-<span><span class="co">#&gt; [105] dotCall64_1.2               bookdown_0.48              </span></span>
-<span><span class="co">#&gt; [107] rintrojs_0.3.4              scales_1.4.0               </span></span>
-<span><span class="co">#&gt; [109] Biobase_2.72.0              png_0.1-9                  </span></span>
-<span><span class="co">#&gt; [111] knitr_1.52                  tzdb_0.5.0                 </span></span>
-<span><span class="co">#&gt; [113] reshape2_1.4.5              nlme_3.1-171               </span></span>
-<span><span class="co">#&gt; [115] cachem_1.1.0                stringr_1.6.0              </span></span>
-<span><span class="co">#&gt; [117] KernSmooth_2.23-27          parallel_4.6.2             </span></span>
-<span><span class="co">#&gt; [119] shinycssloaders_1.1.0       desc_1.4.3                 </span></span>
-<span><span class="co">#&gt; [121] pillar_1.11.1               grid_4.6.2                 </span></span>
-<span><span class="co">#&gt; [123] vctrs_0.7.4                 RANN_2.6.3                 </span></span>
-<span><span class="co">#&gt; [125] promises_1.5.0              billboarder_0.5.2          </span></span>
-<span><span class="co">#&gt; [127] xtable_1.8-8                cluster_2.1.8.3            </span></span>
-<span><span class="co">#&gt; [129] evaluate_1.0.5              readr_2.2.0                </span></span>
-<span><span class="co">#&gt; [131] cli_3.6.6                   compiler_4.6.2             </span></span>
-<span><span class="co">#&gt; [133] rlang_1.3.0                 sortable_0.6.0             </span></span>
-<span><span class="co">#&gt; [135] future.apply_1.21.0         labeling_0.4.3             </span></span>
-<span><span class="co">#&gt; [137] plyr_1.8.9                  fs_2.1.0                   </span></span>
-<span><span class="co">#&gt; [139] stringi_1.8.9               viridisLite_0.4.3          </span></span>
-<span><span class="co">#&gt; [141] assertthat_0.2.1            Matrix_1.7-6               </span></span>
-<span><span class="co">#&gt; [143] RcppHNSW_0.7.0              scrypt_0.1.6               </span></span>
-<span><span class="co">#&gt; [145] hms_1.1.4                   patchwork_1.3.2            </span></span>
-<span><span class="co">#&gt; [147] bit64_4.8.6                 future_1.83.0              </span></span>
-<span><span class="co">#&gt; [149] ggplot2_4.0.5               learnr_0.11.6              </span></span>
-<span><span class="co">#&gt; [151] shiny_1.16.0                SummarizedExperiment_1.42.0</span></span>
-<span><span class="co">#&gt; [153] igraph_2.3.4                memoise_2.0.1              </span></span>
-<span><span class="co">#&gt; [155] bslib_0.12.0                bit_4.6.0                  </span></span>
-<span><span class="co">#&gt; [157] ape_5.8-1</span></span></code></pre></div>
+<span><span class="co">#&gt;   [9] lifecycle_1.0.5             edgeR_4.10.7               </span></span>
+<span><span class="co">#&gt;  [11] rprojroot_2.1.1             globals_0.20.0             </span></span>
+<span><span class="co">#&gt;  [13] lattice_0.23-1              MASS_7.3-66                </span></span>
+<span><span class="co">#&gt;  [15] magrittr_2.0.5              limma_3.68.5               </span></span>
+<span><span class="co">#&gt;  [17] plotly_4.12.1               sass_0.5.0                 </span></span>
+<span><span class="co">#&gt;  [19] rmarkdown_2.32              jquerylib_0.1.4            </span></span>
+<span><span class="co">#&gt;  [21] yaml_2.3.12                 metapod_1.20.0             </span></span>
+<span><span class="co">#&gt;  [23] shinyBS_0.65.0              httpuv_1.6.17              </span></span>
+<span><span class="co">#&gt;  [25] otel_0.3.0                  sctransform_0.4.3          </span></span>
+<span><span class="co">#&gt;  [27] askpass_1.2.1               spam_2.11-4                </span></span>
+<span><span class="co">#&gt;  [29] reticulate_1.47.0           DBI_1.4.0                  </span></span>
+<span><span class="co">#&gt;  [31] cowplot_1.2.0               pbapply_1.7-5              </span></span>
+<span><span class="co">#&gt;  [33] RColorBrewer_1.1-3          abind_1.4-8                </span></span>
+<span><span class="co">#&gt;  [35] Rtsne_0.17                  GenomicRanges_1.64.0       </span></span>
+<span><span class="co">#&gt;  [37] R.utils_2.13.0              purrr_1.2.2                </span></span>
+<span><span class="co">#&gt;  [39] ggraph_2.2.2                BiocGenerics_0.58.1        </span></span>
+<span><span class="co">#&gt;  [41] tweenr_2.0.3                IRanges_2.46.0             </span></span>
+<span><span class="co">#&gt;  [43] S4Vectors_0.50.3            ggrepel_0.9.8              </span></span>
+<span><span class="co">#&gt;  [45] irlba_2.4.1                 listenv_1.1.0              </span></span>
+<span><span class="co">#&gt;  [47] RSpectra_0.16-2             dqrng_0.4.1                </span></span>
+<span><span class="co">#&gt;  [49] parallelly_1.50.0           pkgdown_2.2.1              </span></span>
+<span><span class="co">#&gt;  [51] codetools_0.2-20            DelayedArray_0.38.2        </span></span>
+<span><span class="co">#&gt;  [53] DT_0.34.0                   scuttle_1.22.0             </span></span>
+<span><span class="co">#&gt;  [55] ggforce_0.6.0               tidyselect_1.2.1           </span></span>
+<span><span class="co">#&gt;  [57] farver_2.1.2                ScaledMatrix_1.20.0        </span></span>
+<span><span class="co">#&gt;  [59] viridis_0.6.5               shinyWidgets_0.9.1         </span></span>
+<span><span class="co">#&gt;  [61] matrixStats_1.5.0           stats4_4.6.2               </span></span>
+<span><span class="co">#&gt;  [63] Seqinfo_1.2.0               jsonlite_2.0.0             </span></span>
+<span><span class="co">#&gt;  [65] BiocNeighbors_2.6.0         tidygraph_1.3.1            </span></span>
+<span><span class="co">#&gt;  [67] progressr_1.1.0             ggridges_0.5.7             </span></span>
+<span><span class="co">#&gt;  [69] scater_1.40.2               systemfonts_1.3.6          </span></span>
+<span><span class="co">#&gt;  [71] tools_4.6.2                 ragg_1.6.0                 </span></span>
+<span><span class="co">#&gt;  [73] ica_1.0-3                   Rcpp_1.1.2                 </span></span>
+<span><span class="co">#&gt;  [75] glue_1.8.1                  gridExtra_2.3.1            </span></span>
+<span><span class="co">#&gt;  [77] SparseArray_1.12.3          xfun_0.63                  </span></span>
+<span><span class="co">#&gt;  [79] MatrixGenerics_1.24.0       dplyr_1.2.1                </span></span>
+<span><span class="co">#&gt;  [81] withr_3.0.3                 BiocManager_1.30.27        </span></span>
+<span><span class="co">#&gt;  [83] fastmap_1.2.0               bluster_1.22.0             </span></span>
+<span><span class="co">#&gt;  [85] clustree_0.5.1              openssl_3.0.0              </span></span>
+<span><span class="co">#&gt;  [87] shinyjs_2.1.1               digest_0.6.39              </span></span>
+<span><span class="co">#&gt;  [89] rsvd_2.0.0                  R6_2.6.1                   </span></span>
+<span><span class="co">#&gt;  [91] mime_0.13                   textshaping_1.1.0          </span></span>
+<span><span class="co">#&gt;  [93] colorspace_2.1-4            scattermore_1.2            </span></span>
+<span><span class="co">#&gt;  [95] RSQLite_3.54.1              anndata_0.8.0              </span></span>
+<span><span class="co">#&gt;  [97] R.methodsS3_1.8.2           UpSetR_1.4.1               </span></span>
+<span><span class="co">#&gt;  [99] tidyr_1.3.2                 generics_0.1.4             </span></span>
+<span><span class="co">#&gt; [101] pls_2.9-0                   data.table_1.18.6.1        </span></span>
+<span><span class="co">#&gt; [103] graphlayouts_1.3.1          httr_1.4.9                 </span></span>
+<span><span class="co">#&gt; [105] htmlwidgets_1.6.4           S4Arrays_1.12.1            </span></span>
+<span><span class="co">#&gt; [107] uwot_0.2.5                  pkgconfig_2.0.3            </span></span>
+<span><span class="co">#&gt; [109] gtable_0.3.6                blob_1.3.0                 </span></span>
+<span><span class="co">#&gt; [111] S7_1.0.1                    SingleCellExperiment_1.34.0</span></span>
+<span><span class="co">#&gt; [113] XVector_0.52.0              htmltools_0.5.9            </span></span>
+<span><span class="co">#&gt; [115] dotCall64_1.2               bookdown_0.48              </span></span>
+<span><span class="co">#&gt; [117] rintrojs_0.3.4              scales_1.4.0               </span></span>
+<span><span class="co">#&gt; [119] Biobase_2.72.0              png_0.1-9                  </span></span>
+<span><span class="co">#&gt; [121] scran_1.40.0                knitr_1.52                 </span></span>
+<span><span class="co">#&gt; [123] tzdb_0.5.0                  reshape2_1.4.5             </span></span>
+<span><span class="co">#&gt; [125] nlme_3.1-171                cachem_1.1.0               </span></span>
+<span><span class="co">#&gt; [127] stringr_1.6.0               KernSmooth_2.23-27         </span></span>
+<span><span class="co">#&gt; [129] vipor_0.4.7                 parallel_4.6.2             </span></span>
+<span><span class="co">#&gt; [131] shinycssloaders_1.1.0       desc_1.4.3                 </span></span>
+<span><span class="co">#&gt; [133] pillar_1.11.1               grid_4.6.2                 </span></span>
+<span><span class="co">#&gt; [135] vctrs_0.7.4                 RANN_2.6.3                 </span></span>
+<span><span class="co">#&gt; [137] promises_1.5.0              BiocSingular_1.28.1        </span></span>
+<span><span class="co">#&gt; [139] beachmat_2.28.0             billboarder_0.6.0          </span></span>
+<span><span class="co">#&gt; [141] xtable_1.8-8                cluster_2.1.8.3            </span></span>
+<span><span class="co">#&gt; [143] beeswarm_0.4.0              evaluate_1.0.5             </span></span>
+<span><span class="co">#&gt; [145] readr_2.2.0                 locfit_1.5-9.12            </span></span>
+<span><span class="co">#&gt; [147] cli_3.6.6                   compiler_4.6.2             </span></span>
+<span><span class="co">#&gt; [149] rlang_1.3.0                 sortable_0.6.0             </span></span>
+<span><span class="co">#&gt; [151] future.apply_1.21.0         labeling_0.4.3             </span></span>
+<span><span class="co">#&gt; [153] plyr_1.8.9                  fs_2.1.0                   </span></span>
+<span><span class="co">#&gt; [155] ggbeeswarm_0.7.3            stringi_1.8.9              </span></span>
+<span><span class="co">#&gt; [157] viridisLite_0.4.3           BiocParallel_1.46.0        </span></span>
+<span><span class="co">#&gt; [159] assertthat_0.2.1            Matrix_1.7-6               </span></span>
+<span><span class="co">#&gt; [161] RcppHNSW_0.7.0              scrypt_0.1.6               </span></span>
+<span><span class="co">#&gt; [163] hms_1.1.4                   patchwork_1.3.2            </span></span>
+<span><span class="co">#&gt; [165] bit64_4.8.6                 future_1.83.0              </span></span>
+<span><span class="co">#&gt; [167] ggplot2_4.0.5               learnr_0.11.6              </span></span>
+<span><span class="co">#&gt; [169] statmod_1.5.2               shiny_1.16.0               </span></span>
+<span><span class="co">#&gt; [171] SummarizedExperiment_1.42.0 igraph_2.3.4               </span></span>
+<span><span class="co">#&gt; [173] memoise_2.0.1               bslib_0.12.0               </span></span>
+<span><span class="co">#&gt; [175] bit_4.6.0                   ape_5.8-1</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
