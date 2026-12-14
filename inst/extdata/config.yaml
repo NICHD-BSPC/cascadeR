@@ -172,11 +172,13 @@ server:
       - max_pval  # seurat cons markers
       - pvals_adj # scanpy markers
       - padj # DESeq2
+      - FDR # scran::findMarkers
     lfc:
       - avg_log2FC # seurat all, cons & de markers
       - avg_logFC
       - logfoldchanges # scanpy markers
       - log2FoldChange # DESeq2
+      - summary.logFC # scran
 
     format_significant:
       # columns matching this regex will be formatted
@@ -188,6 +190,7 @@ server:
         - logFC
         - logfoldchanges
         - scores
+        - p.value
       digits: 4
 
   plots:

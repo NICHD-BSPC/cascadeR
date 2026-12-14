@@ -36,4 +36,6 @@ dependencies:
   - r-rmarkdown
 
   - bioconductor-basilisk
+  - bioconductor-scater
+  - bioconductor-scran
   - bioconductor-singlecellexperiment

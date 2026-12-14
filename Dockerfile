@@ -28,7 +28,7 @@ ENV IN_DOCKER=true
 # add path to python for reticulate
 ENV RETICULATE_PYTHON=/env/cascade-env/bin/python
 
-# add port to run carnation as command-line argument
+# add port to run cascadeR as command-line argument
 ENV PORT=3838
 
 EXPOSE 3838
@@ -36,6 +36,6 @@ EXPOSE 3838
 # install cascade into env
 RUN Rscript -e "setRepositories(ind=1:5); install.packages('shinymanager', repos='https://cloud.r-project.org'); remotes::install_github('NICHD-BSPC/cascadeR', upgrade='never')"
 
-# run carnation
+# run cascadeR
 CMD R -e "library(cascadeR); run_cascade(options=list(host='0.0.0.0', port=as.integer(Sys.getenv('PORT'))))"
 

@@ -37,7 +37,6 @@ This interactive legend is shown in the sidebar to help
 visually select coexpression blend threshold.
 }
 \examples{
-\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 get_coexp_legend(
   colors = c("#ff0000", "#0000ff", "#ff00ff"),
   dimnames = c("GeneA", "GeneB"),
@@ -46,5 +45,5 @@ get_coexp_legend(
   n = 20,
   neutral_color = "#eeeeee"
 )
-\dontshow{\}) # examplesIf}
+
 }
