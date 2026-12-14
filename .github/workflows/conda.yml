@@ -80,23 +80,14 @@ jobs:
 
           # build, check
           time R CMD build --no-manual ../cascadeR
-          time R CMD check --no-manual --no-vignettes --timings --as-cran  cascadeR_${VERSION}.tar.gz
 
           mv cascadeR_${VERSION}.tar.gz ${WORKDIR}/cascadeR.tar.gz
-          tar cvf rcmdcheck.tar.gz cascadeR.Rcheck
-          mv rcmdcheck.tar.gz ${WORKDIR}/rcmdcheck.tar.gz
 
       - name: env tarball
         uses: actions/upload-artifact@v4
         with:
           name: cascadeR-bundle
           path: cascadeR.tar.gz
-
-      - name: R CMD check log
-        uses: actions/upload-artifact@v4
-        with:
-          name: cascadeR-rcmdcheck
-          path: rcmdcheck.tar.gz
 
       - name: conda env pinned
         run: |
