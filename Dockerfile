@@ -36,6 +36,6 @@ EXPOSE 3838
 # install cascade into env
 RUN Rscript -e "setRepositories(ind=1:5); install.packages('shinymanager', repos='https://cloud.r-project.org'); remotes::install_github('NICHD-BSPC/cascadeR', upgrade='never')"
 
-# run carnation
+# run cascadeR
 CMD R -e "library(cascadeR); run_cascade(options=list(host='0.0.0.0', port=as.integer(Sys.getenv('PORT'))))"
 
